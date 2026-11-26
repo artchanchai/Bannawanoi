@@ -201,7 +201,6 @@
         <!-- Main Content Area -->
         <main class="flex-1 overflow-y-auto bg-gray-100">
             <div class="max-w-7xl mx-auto px-2 sm:px-4 py-4">
-                <!-- แถบเมนูแท็บที่ปรับให้ sticky ตรึงอยู่ด้านบนตลอดเวลาที่เลื่อนลง -->
                 <div class="bg-white rounded-t-lg shadow-sm border-b border-gray-200 flex overflow-x-auto custom-scrollbar sticky top-0 z-30" id="tabsContainer"></div>
                 <div class="bg-white shadow-sm rounded-b-lg p-3 sm:p-6 min-h-[70vh] relative" id="contentArea"></div>
             </div>
@@ -290,25 +289,27 @@
         async function loadDataFromCloud(targetClass = 'ป.6') {
             updateSyncStatus('saving', 'กำลังโหลดข้อมูล...');
             try {
-                const response = await fetch(SCRIPT_URL + '?cls=' + targetClass);
+                const response = await fetch(SCRIPT_URL + '?cls=' + encodeURIComponent(targetClass));
                 const data = await response.json();
-                if(data && Object.keys(data).length > 0) {
+                if (data && Object.keys(data).length > 0) {
                     window.state = data;
                 } else {
-                    window.state.selectedClass = targetClass;
                     window.state.students = window.state.students || {};
-                    window.state.students[targetClass] = window.state.students[targetClass] || [];
                     window.state.courses = window.state.courses || {};
-                    window.state.courses[targetClass] = window.state.courses[targetClass] || [];
                 }
+                window.state.selectedClass = targetClass;
+                window.state.students[targetClass] = window.state.students[targetClass] || [];
+                window.state.courses[targetClass] = window.state.courses[targetClass] || [];
+
                 const classCourses = window.state.courses[targetClass] || [];
                 window.state.selectedCourseId = classCourses.length > 0 ? classCourses[0].id : '';
                 initCalendar();
                 updateSyncStatus('saved', 'โหลดข้อมูลสำเร็จ');
                 if (window.currentUserRole) renderApp();
-            } catch(e) {
+            } catch (e) {
                 console.error('Error loading data:', e);
                 updateSyncStatus('error', 'โหลดข้อมูลไม่สำเร็จ');
+                window.state.selectedClass = targetClass;
                 initCalendar();
                 if (window.currentUserRole) renderApp();
             }
@@ -316,16 +317,21 @@
 
         window.onload = () => {
             const urlParams = new URLSearchParams(window.location.search);
-            const user = urlParams.get('user');
-            const gradesParam = urlParams.get('grades');
-            const roleParam = urlParams.get('role');
+            let savedSession = null;
+            try {
+                const raw = sessionStorage.getItem('bnn_portal_session');
+                if (raw) savedSession = JSON.parse(raw);
+            } catch (_) {}
 
-            if (user && gradesParam) {
-                if ((user && user.toLowerCase() === 'admin') || (roleParam && roleParam.toLowerCase() === 'admin')) {
-                    window.currentUserRole = 'admin';
-                } else {
-                    window.currentUserRole = 'teacher';
-                }
+            const sessionUser = savedSession && savedSession.user ? savedSession.user : null;
+            const user = urlParams.get('user') || (sessionUser && sessionUser.username) || '';
+            const roleParam = urlParams.get('role') || (sessionUser && sessionUser.role) || '';
+            const gradesParam = urlParams.get('grades') ||
+                (sessionUser && Array.isArray(sessionUser.assignedGrades) ? sessionUser.assignedGrades.join(',') : '');
+
+            if (user && (gradesParam || /admin/i.test(roleParam))) {
+                const isAdmin = (user.toLowerCase() === 'admin') || /(^|[,\s])admin([,\s]|$)/i.test(roleParam);
+                window.currentUserRole = isAdmin ? 'admin' : 'teacher';
 
                 document.getElementById('loginScreen').classList.add('hidden');
                 document.getElementById('appWrapper').classList.remove('hidden');
@@ -338,11 +344,13 @@
                     'p1': 'ป.1', 'p2': 'ป.2', 'p3': 'ป.3',
                     'p4': 'ป.4', 'p5': 'ป.5', 'p6': 'ป.6'
                 };
-                const allowedKeys = gradesParam.split(',').map(g => g.trim().toLowerCase());
+                const allowedKeys = isAdmin && !gradesParam
+                    ? ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']
+                    : gradesParam.split(',').map(g => g.trim().toLowerCase()).filter(Boolean);
                 const allowedClasses = allowedKeys.map(k => gradeMap[k] || k);
 
                 const classSelector = document.getElementById('classSelector');
-                if (classSelector) {
+                if (classSelector && allowedClasses.length > 0) {
                     Array.from(classSelector.options).forEach(opt => {
                         if (!allowedClasses.includes(opt.value)) {
                             opt.remove();
@@ -519,7 +527,6 @@
             }
         }
 
-        // ----------------- HTML TEMPLATES -----------------
         function htmlSettings() {
             const c = getCourse(); const isAdmin = window.currentUserRole === 'admin';
             const sys = window.state.sysConfig || {};
@@ -816,9 +823,6 @@
             `;
         }
 
-        // =========================================================================
-        // TEMPLATE: พิมพ์แบบบันทึกเวลาเรียน ตาม PDF ปพ.5
-        // =========================================================================
         function htmlPrintAttendance() {
             const students = getStudents();
             const cls = window.state.selectedClass;
@@ -826,8 +830,8 @@
             const acYear = window.state.academicYear || '2569';
             const teacherName = (window.state.printConfigs && window.state.printConfigs[cls] && window.state.printConfigs[cls].teacherName) ? window.state.printConfigs[cls].teacherName : (window.state.teacherName || '');
 
-            const sem1Months = [4, 5, 6, 7, 8, 9]; // พ.ค. - ต.ค.
-            const sem2Months = [10, 11, 0, 1, 2, 3]; // พ.ย. - เม.ย.
+            const sem1Months = [4, 5, 6, 7, 8, 9];
+            const sem2Months = [10, 11, 0, 1, 2, 3];
             const allMonths = [...sem1Months, ...sem2Months];
             const courseAtt = window.state.attendance[window.state.selectedCourseId] || {};
 
@@ -1008,7 +1012,6 @@
                 return total;
             }
 
-            // 1. สรุปภาคเรียนที่ 1
             const sem1DefaultTotalDays = sem1Months.reduce((sum, m) => sum + getGeneralMonthWorkDays(m), 0);
             let sem1Rows = '';
             for (let r = 1; r <= Math.max(35, students.length); r++) {
@@ -1040,7 +1043,6 @@
                 }
             }
 
-            // 2. สรุปภาคเรียนที่ 2
             const sem2DefaultTotalDays = sem2Months.reduce((sum, m) => sum + getGeneralMonthWorkDays(m), 0);
             let sem2Rows = '';
             for (let r = 1; r <= Math.max(35, students.length); r++) {
@@ -1072,7 +1074,6 @@
                 }
             }
 
-            // 3. สรุปตลอดปีการศึกษา
             const yearDefaultTotalDays = sem1DefaultTotalDays + sem2DefaultTotalDays;
             let yearRows = '';
             for (let r = 1; r <= Math.max(35, students.length); r++) {
@@ -1120,7 +1121,6 @@
                 <div class="overflow-x-auto py-2 flex flex-col items-center custom-scrollbar">
                     ${allMonths.map(mIdx => renderMonthTable(mIdx)).join('')}
 
-                    <!-- สรุปภาคเรียนที่ 1 -->
                     <div class="att-print-page">
                         <div class="mb-3 text-[11pt] font-bold text-center">
                             สรุปเวลาเรียน ชั้นประถมศึกษาปีที่ ${clsNum} ภาคเรียนที่ 1 ปีการศึกษา ${acYear}
@@ -1151,7 +1151,6 @@
                         </div>
                     </div>
 
-                    <!-- สรุปภาคเรียนที่ 2 -->
                     <div class="att-print-page">
                         <div class="mb-3 text-[11pt] font-bold text-center">
                             สรุปเวลาเรียน ชั้นประถมศึกษาปีที่ ${clsNum} ภาคเรียนที่ 2 ปีการศึกษา ${acYear}
@@ -1182,7 +1181,6 @@
                         </div>
                     </div>
 
-                    <!-- สรุปตลอดปีการศึกษา -->
                     <div class="att-print-page">
                         <div class="mb-3 text-[11pt] font-bold text-center">
                             สรุปเวลาเรียน ชั้นประถมศึกษาปีที่ ${clsNum} ปีการศึกษา ${acYear}
@@ -1351,7 +1349,7 @@
                                     <td class="sticky-pct-col p-2 font-bold ${ra<2?'text-red-500':'text-green-600'}" id="ev_r_${s.id}">${lg[ra]}</td>
                                 </tr>`;
                             }).join('')}
-                            ${students.length===0?'<tr><td colSpan="14" class="p-4 text-gray-500">ไม่มีข้อมูลนักเรียน</td></tr>':''}
+                            ${students.length===0?'<tr><td colSpan="14" class="p-4 text-center text-gray-500">ไม่มีข้อมูลนักเรียน</td></tr>':''}
                         </tbody>
                     </table>
                 </div>
@@ -1399,7 +1397,7 @@
                                     }).join('')}
                                 </tr>`;
                             }).join('')}
-                            ${students.length===0?'<tr><td colSpan="'+(acts.length+1)+'" class="p-4 text-gray-500">ไม่มีข้อมูลนักเรียน</td></tr>':''}
+                            ${students.length===0?'<tr><td colSpan="'+(acts.length+1)+'" class="p-4 text-center text-gray-500">ไม่มีข้อมูลนักเรียน</td></tr>':''}
                         </tbody>
                     </table>
                 </div>
