@@ -1,803 +1,1194 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ระบบธนาคารออมเงินนักเรียน 3D Pet Simulator</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Prompt', sans-serif; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ธนาคารออมเงินนักเรียน · ฟักไข่สะสมเงิน</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1e1b3a; --muted:#6b6a86; --line:#e7e4f5;
+    --brand:#6d4aff; --brand2:#ff7ab8; --mint:#19c39a; --amber:#ffb020; --rose:#f2557a;
+    --card:rgba(255,255,255,.82);
+  }
+  html,body{height:100%}
+  body{font-family:'Prompt',system-ui,sans-serif;color:var(--ink);background:#f4f2ff;-webkit-font-smoothing:antialiased}
+  :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 
-    /* 3D Keyframe Animations */
-    @keyframes float3D {
-      0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
-      50% { transform: translateY(-14px) rotate(2.5deg) scale(1.02); }
-    }
-    @keyframes shadow3D {
-      0%, 100% { transform: scale(1); opacity: 0.32; }
-      50% { transform: scale(0.75); opacity: 0.12; }
-    }
-    @keyframes petHappy {
-      0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
-      25% { transform: translateY(-32px) scale(1.15, 0.88) rotate(-5deg); }
-      50% { transform: translateY(-10px) scale(0.92, 1.08) rotate(5deg); }
-      75% { transform: translateY(-26px) scale(1.1, 0.9) rotate(-3deg); }
-    }
-    @keyframes petHungry {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      50% { transform: translateY(5px) rotate(-2deg) scale(0.98); }
-    }
-    @keyframes bubbleFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-5px); }
-    }
-    @keyframes shimmer {
-      0% { transform: translateX(-150%); }
-      100% { transform: translateX(250%); }
-    }
-    @keyframes spinAnim {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
+  /* ---------- พื้นหลังหน้า Login: ภาพเรียบ ๆ (ใส่ไฟล์ Game/login-bg.jpg ได้ ถ้าไม่มีจะใช้สีไล่เฉดแทน) ---------- */
+  .login-bg{
+    position:fixed;inset:0;z-index:-1;
+    background:
+      url('Game/login-bg.jpg') center/cover no-repeat,
+      radial-gradient(1200px 600px at 10% 0%, #ffd9ec 0%, transparent 60%),
+      radial-gradient(900px 600px at 100% 20%, #cfe0ff 0%, transparent 60%),
+      linear-gradient(160deg,#f6f0ff 0%,#eaf3ff 100%);
+  }
+  .app-bg{
+    position:fixed;inset:0;z-index:-1;
+    background:
+      radial-gradient(900px 500px at 0% 0%, #ffe3f1 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #dfe9ff 0%, transparent 60%),
+      #f4f2ff;
+  }
 
-    .pet-idle {
-      animation: float3D 3.2s ease-in-out infinite;
-      cursor: pointer;
-    }
-    .pet-happy-jump {
-      animation: petHappy 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
-      cursor: pointer;
-    }
-    .pet-hungry-mood {
-      animation: petHungry 2.6s ease-in-out infinite;
-      cursor: pointer;
-      filter: grayscale(12%) brightness(96%);
-    }
-    .animate-shadow-3d {
-      animation: shadow3D 3.2s ease-in-out infinite;
-    }
+  .card{background:var(--card);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.9);
+        border-radius:24px;box-shadow:0 1px 0 #fff inset,0 18px 40px -18px rgba(70,50,160,.28)}
+  .field{width:100%;padding:.8rem 1rem .8rem 2.7rem;border-radius:16px;border:1.5px solid var(--line);background:#fff;font-size:.95rem;transition:border .15s, box-shadow .15s}
+  .field:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(109,74,255,.14);outline:none}
+  .field.plain{padding-left:1rem}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font-weight:600;border-radius:16px;padding:.75rem 1.2rem;transition:transform .12s, filter .15s, box-shadow .15s;cursor:pointer}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.65;cursor:not-allowed}
+  .btn-brand{color:#fff;background:linear-gradient(135deg,#6d4aff,#9a6bff);box-shadow:0 10px 24px -10px rgba(109,74,255,.7)}
+  .btn-brand:hover{filter:brightness(1.07)}
+  .btn-mint{color:#fff;background:linear-gradient(135deg,#12b886,#27d6a3);box-shadow:0 10px 24px -10px rgba(18,184,134,.7)}
+  .btn-rose{color:#fff;background:linear-gradient(135deg,#f2557a,#ff7a8f);box-shadow:0 10px 24px -10px rgba(242,85,122,.7)}
+  .btn-ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
 
-    /* กล่องคำพูด 3D ลอยเหนือหัว */
-    .speech-bubble-3d {
-      position: relative;
-      background: #ffffff;
-      border-radius: 20px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 0 0 2px rgba(99, 102, 241, 0.25);
-      animation: bubbleFloat 2.4s ease-in-out infinite;
-    }
-    .speech-bubble-3d::after {
-      content: '';
-      position: absolute;
-      bottom: -10px;
-      left: 50%;
-      transform: translateX(-50%);
-      border-width: 10px 10px 0;
-      border-style: solid;
-      border-color: #ffffff transparent;
-    }
+  .spinner{width:16px;height:16px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
 
-    /* Claymorphism 3D Card */
-    .clay-card {
-      background: rgba(255, 255, 255, 0.93);
-      backdrop-filter: blur(16px);
-      border-radius: 28px;
-      box-shadow: 
-        10px 10px 25px rgba(160, 175, 205, 0.25),
-        -6px -6px 20px rgba(255, 255, 255, 0.9),
-        inset 2px 2px 4px rgba(255, 255, 255, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-    }
+  /* ---------- เวที 3D ---------- */
+  .stage{
+    position:relative;border-radius:28px;overflow:hidden;min-height:430px;
+    background:
+      radial-gradient(500px 280px at 50% 78%, rgba(255,180,230,.35), transparent 70%),
+      radial-gradient(2px 2px at 12% 18%, #fff 60%, transparent),
+      radial-gradient(2px 2px at 82% 12%, #fff 60%, transparent),
+      radial-gradient(1.5px 1.5px at 30% 40%, #fff 60%, transparent),
+      radial-gradient(1.5px 1.5px at 70% 35%, #fff 60%, transparent),
+      radial-gradient(2px 2px at 91% 52%, #fff 60%, transparent),
+      radial-gradient(1.5px 1.5px at 6% 60%, #fff 60%, transparent),
+      linear-gradient(180deg,#2b1f6b 0%,#4b2f9a 55%,#7a45b8 100%);
+    box-shadow:0 24px 50px -22px rgba(60,30,150,.7);
+  }
+  #petCanvasWrap{position:absolute;inset:0;touch-action:pan-y;cursor:grab}
+  #petCanvasWrap:active{cursor:grabbing}
+  #petCanvasWrap canvas{display:block;width:100%;height:100%}
+  .bubble{background:#fff;border-radius:18px;padding:.6rem .95rem;font-size:.85rem;font-weight:600;color:#3a3560;
+          box-shadow:0 12px 26px -10px rgba(0,0,0,.35);position:relative;max-width:320px;text-align:center}
+  .bubble::after{content:'';position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+  .flash.go{animation:flash 1.1s ease-out}
+  @keyframes flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
 
-    .btn-shimmer {
-      position: relative;
-      overflow: hidden;
-    }
-    .btn-shimmer::after {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; width: 45%; height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
-      transform: skewX(-25deg) translateX(-150%);
-    }
-    .btn-shimmer:hover::after {
-      animation: shimmer 1.2s ease-in-out infinite;
-    }
+  .bar{height:14px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden;position:relative}
+  .bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffd166,#ff8fc0,#b69bff);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+  .bar>b{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.5)}
 
-    .spinner {
-      border: 3px solid rgba(255,255,255,0.3);
-      border-radius: 50%;
-      border-top: 3px solid #ffffff;
-      width: 18px;
-      height: 18px;
-      animation: spinAnim 0.7s linear infinite;
-      display: inline-block;
-    }
-  </style>
+  /* ---------- ตาราง ---------- */
+  table{border-collapse:collapse}
+  thead th{font-weight:600;font-size:.72rem;color:var(--muted);text-align:left;padding:.6rem .75rem;border-bottom:1px solid var(--line)}
+  tbody td{padding:.7rem .75rem;border-bottom:1px solid #f0eefb;font-size:.85rem}
+  tbody tr:last-child td{border-bottom:0}
+  .chip{display:inline-block;font-size:.72rem;font-weight:600;padding:.15rem .6rem;border-radius:999px}
+
+  #toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center;width:calc(100% - 32px);max-width:420px}
+  .toast{background:#1e1b3a;color:#fff;border-radius:14px;padding:.7rem 1rem;font-size:.85rem;box-shadow:0 14px 30px -10px rgba(0,0,0,.5);animation:tin .25s ease-out}
+  .toast.ok{background:#0f8f6d}.toast.err{background:#c8294f}
+  @keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* ไข่ลอยตกแต่งหน้า Login */
+  .deco-egg{position:absolute;font-size:2rem;opacity:.9;animation:bob 4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
+
+  .stage[data-theme="forest"]{background:radial-gradient(500px 280px at 50% 85%,rgba(120,255,160,.3),transparent 70%),linear-gradient(180deg,#0f3d2e 0%,#1f6b4a 60%,#4a9a5e 100%)}
+  .stage[data-theme="beach"]{background:radial-gradient(500px 260px at 50% 90%,rgba(255,235,170,.55),transparent 70%),linear-gradient(180deg,#38b6ff 0%,#8fe0ff 55%,#ffe7a8 100%)}
+  .stage[data-theme="candy"]{background:radial-gradient(500px 280px at 50% 85%,rgba(255,255,255,.4),transparent 70%),linear-gradient(180deg,#ff8fc7 0%,#ffb6e0 55%,#ffd9f0 100%)}
+  .tab{padding:.45rem .95rem;border-radius:999px;font-size:.8rem;font-weight:600;border:1.5px solid var(--line);background:#fff;color:var(--muted);white-space:nowrap}
+  .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .shop-item{border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:.85rem;text-align:center}
+  .shop-item.eq{border-color:var(--mint);background:#f0fffa}
+  .shop-item .em{font-size:2.1rem;line-height:1.1}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-140px) scale(1.3)}}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800 antialiased flex flex-col justify-between relative overflow-x-hidden">
+<body class="antialiased">
 
-  <!-- ส่วนแถบด้านบน (Navbar) -->
-  <header class="bg-indigo-600/95 backdrop-blur-md text-white shadow-md sticky top-0 z-40 border-b border-indigo-400/20">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
-      <div class="flex items-center space-x-2.5">
-        <span class="text-2xl drop-shadow">🏦</span>
-        <div>
-          <h1 class="font-bold text-base sm:text-lg leading-tight">ระบบธนาคารออมเงิน 3D</h1>
-          <p class="text-[10px] text-indigo-200 font-light">เลี้ยงคู่หูสัตว์เลี้ยง ออมเงินสู่อนาคต</p>
-        </div>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- ===================== LOGIN ===================== -->
+<section id="viewLogin" class="min-h-screen flex items-center justify-center p-4">
+  <div class="login-bg"></div>
+  <div class="relative w-full max-w-md">
+    <span class="deco-egg" style="left:-6px;top:-34px">🥚</span>
+    <span class="deco-egg" style="right:6px;top:-48px;animation-delay:-1.4s;font-size:1.5rem">🥚</span>
+    <div class="card p-7 sm:p-9">
+      <div class="mb-6">
+        <h1 class="text-[1.7rem] font-extrabold leading-tight">ธนาคารออมเงินนักเรียน</h1>
+        <p class="text-sm mt-1" style="color:var(--muted)">ออมครบ 1,000 บาท ไข่ของคุณจะฟักเป็นสัตว์เลี้ยง 3 มิติ</p>
       </div>
-      <button id="logoutBtn" onclick="logout()" class="hidden text-xs font-semibold bg-indigo-700 hover:bg-indigo-800 px-3 py-1.5 rounded-xl border border-indigo-400/40 shadow-sm transition">
-        🚪 ออกจากระบบ
-      </button>
+
+      <div class="grid grid-cols-2 p-1 rounded-2xl mb-5" style="background:#ece9fb" role="tablist">
+        <button id="tabStudent" role="tab" class="py-2.5 text-sm font-semibold rounded-xl bg-white shadow-sm" style="color:var(--brand)">นักเรียน</button>
+        <button id="tabAdmin" role="tab" class="py-2.5 text-sm font-semibold rounded-xl" style="color:var(--muted)">คุณครู</button>
+      </div>
+
+      <form id="loginForm" class="space-y-4" autocomplete="off">
+        <div id="studentIdField">
+          <label for="loginId" class="block text-xs font-semibold mb-1.5 ml-1">เลขประจำตัวนักเรียน</label>
+          <div class="relative"><span class="absolute left-3.5 top-1/2 -translate-y-1/2">🪪</span>
+            <input class="field" id="loginId" inputmode="numeric" placeholder="เช่น 1001"></div>
+        </div>
+        <div>
+          <label for="loginPin" id="pinLabel" class="block text-xs font-semibold mb-1.5 ml-1">รหัส PIN</label>
+          <div class="relative"><span class="absolute left-3.5 top-1/2 -translate-y-1/2">🔑</span>
+            <input class="field" id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" style="letter-spacing:.3em"></div>
+        </div>
+        <button type="submit" id="btnLogin" class="btn btn-brand w-full">เข้าสู่ระบบ</button>
+      </form>
+      <p class="text-xs mt-5 text-center" style="color:var(--muted)">ลืมรหัส PIN? แจ้งคุณครูประจำชั้นเพื่อรีเซ็ต</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="appShell" class="hidden">
+  <div class="app-bg"></div>
+  <header class="sticky top-0 z-40" style="background:rgba(244,242,255,.8);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="font-extrabold text-lg">🥚 ธนาคารออมเงิน</div>
+      <button id="logoutBtn" class="btn btn-ghost text-sm !py-2 !px-4">ออกจากระบบ</button>
     </div>
   </header>
 
-  <!-- เนื้อหาหลัก -->
-  <main class="max-w-4xl w-full mx-auto p-4 sm:p-6 flex-1 z-10">
+  <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-5">
 
-    <!-- 1. หน้าต่างเข้าสู่ระบบ (Enhanced Login) -->
-    <div id="viewLogin" class="relative max-w-md mx-auto my-6 sm:my-10">
-      
-      <!-- วิดีโอพื้นหลังเฉพาะหน้า Login -->
-      <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <video autoplay muted loop playsinline class="w-full h-full object-cover">
-          <source src="Game/monerloop.mp4" type="video/mp4">
-        </video>
-        <div class="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px]"></div>
-      </div>
-
-      <div class="clay-card relative z-10 p-7 sm:p-9 transition-all duration-300">
-        <div class="text-center mb-6">
-          <div class="inline-block p-3.5 bg-gradient-to-tr from-indigo-500 via-indigo-600 to-purple-600 rounded-3xl shadow-lg shadow-indigo-500/30 mb-3 animate-bounce">
-            <span id="mascotIcon" class="text-4xl block">🐷</span>
-          </div>
-          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">
-            ระบบออมเงินนักเรียน
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
-            สะสมเงินออม อัปเกรดคู่หู 3D สุดน่ารัก ✨
-          </p>
-        </div>
-        
-        <!-- แท็บสลับ นักเรียน / คุณครู -->
-        <div class="grid grid-cols-2 p-1 bg-slate-200/70 rounded-2xl mb-6 backdrop-blur-sm">
-          <button id="tabStudent" onclick="switchLoginRole('STUDENT')" 
-                  class="py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white shadow-sm text-indigo-600 transition-all flex items-center justify-center gap-1.5">
-            <span>🎒</span> นักเรียน
-          </button>
-          <button id="tabAdmin" onclick="switchLoginRole('ADMIN')" 
-                  class="py-2.5 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5">
-            <span>👩‍🏫</span> คุณครู
-          </button>
-        </div>
-
-        <!-- ฟอร์มเข้าสู่ระบบ -->
-        <div class="space-y-4">
-          <div id="studentIdField">
-            <label class="block text-xs font-bold text-slate-600 mb-1.5 ml-1">เลขประจำตัวนักเรียน</label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-sm">🪪</span>
-              <input type="text" id="loginId" placeholder="เช่น 1001" 
-                     class="w-full pl-10 pr-4 py-3 bg-white/90 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm shadow-sm placeholder:text-slate-400">
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1.5 ml-1" id="pinLabel">รหัส PIN (4 หลัก)</label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-sm">🔑</span>
-              <input type="password" id="loginPin" placeholder="••••" maxlength="6"
-                     onfocus="document.getElementById('mascotIcon').innerText = '🙈'" 
-                     onblur="document.getElementById('mascotIcon').innerText = (currentRole === 'STUDENT' ? '🐷' : '👩‍🏫')"
-                     class="w-full pl-10 pr-4 py-3 bg-white/90 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm tracking-widest shadow-sm placeholder:text-slate-400">
-            </div>
-          </div>
-
-          <button onclick="handleLogin()" id="btnLogin" 
-                  class="btn-shimmer w-full mt-2 py-3.5 bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/25 active:scale-[0.99] transition-all text-sm flex items-center justify-center gap-2">
-            <span>เข้าสู่ระบบ</span> <span>🚀</span>
-          </button>
-        </div>
-
-        <div class="mt-6 pt-4 border-t border-slate-100 text-center">
-          <p class="text-[11px] text-slate-400">💡 ลืมรหัสผ่าน PIN ให้แจ้งคุณครูประจำชั้นเพื่อตรวจสอบ</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. หน้านักเรียน (Student View) -->
+    <!-- ===== STUDENT ===== -->
     <div id="viewStudent" class="hidden space-y-5">
-      
-      <!-- การ์ดยอดเงินคงเหลือ -->
-      <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 text-white p-6 rounded-3xl shadow-xl relative overflow-hidden border border-indigo-400/30">
-        <div class="absolute -right-8 -bottom-8 text-8xl opacity-10 pointer-events-none">💰</div>
-        <div class="flex justify-between items-start relative z-10">
+
+      <div class="rounded-[28px] p-6 text-white relative overflow-hidden" style="background:linear-gradient(135deg,#4a2fd1,#7b4bff 55%,#c04bd6);box-shadow:0 24px 44px -22px rgba(90,50,220,.8)">
+        <div class="flex justify-between items-start">
           <div>
-            <span class="text-[11px] bg-indigo-500/40 border border-indigo-400/40 px-3 py-1 rounded-full text-indigo-100 font-medium">
-              สมุดเงินฝากดิจิทัล
-            </span>
-            <h3 id="stName" class="text-2xl font-bold mt-2.5">...</h3>
-            <p id="stClass" class="text-xs text-indigo-200 mt-0.5">...</p>
+            <p class="text-xs opacity-80">สมุดเงินฝากดิจิทัล</p>
+            <h2 id="stName" class="text-2xl font-bold mt-1">…</h2>
+            <p id="stClass" class="text-xs opacity-80 mt-0.5"></p>
           </div>
-          <span class="text-4xl filter drop-shadow-md">✨</span>
-        </div>
-        <div class="mt-6 relative z-10">
-          <p class="text-xs text-indigo-200 font-medium">ยอดเงินคงเหลือสะสม</p>
-          <div class="flex items-baseline space-x-2 mt-1">
-            <span id="stBalance" class="text-4xl sm:text-5xl font-extrabold tracking-tight">0.00</span>
-            <span class="text-base font-normal text-indigo-100">บาท</span>
+          <div class="text-right">
+            <p class="text-xs opacity-80">ยอดเงินคงเหลือ</p>
+            <p class="text-4xl font-extrabold tracking-tight leading-none mt-1"><span id="stBalance">0.00</span></p>
+            <p class="text-xs opacity-80 mt-1">บาท</p>
           </div>
         </div>
       </div>
 
-      <!-- 🌟 เวทีสัตว์เลี้ยง 3D ขนาดใหญ่ เต็มตา พร้อมปฏิกิริยาโต้ตอบ -->
-      <div class="relative w-full rounded-3xl p-6 overflow-hidden bg-gradient-to-b from-indigo-100/90 via-purple-50/50 to-white border-2 border-indigo-200/70 shadow-xl min-h-[380px] flex flex-col items-center justify-between">
-        
-        <!-- แถบหัวเรื่อง & สถานะการกินเหรียญ -->
-        <div class="w-full flex justify-between items-center z-10">
-          <div class="flex items-center gap-2">
-            <span id="petMoodIcon" class="text-2xl">🍽️</span>
+      <!-- 3D stage -->
+      <div class="stage">
+        <div id="petCanvasWrap" aria-label="สัตว์เลี้ยง 3 มิติ แตะเพื่อเล่น ลากเพื่อหมุน"></div>
+        <div id="flash" class="flash"></div>
+        <div id="floaters"></div>
+
+        <div class="relative z-10 p-5 flex flex-col h-full" style="min-height:430px;pointer-events:none">
+          <div class="flex justify-between items-start gap-3">
             <div>
-              <h4 id="petStageTitle" class="font-extrabold text-slate-800 text-base leading-tight">น้องหมูทอง</h4>
-              <span id="petDietStatus" class="text-[11px] font-semibold text-rose-500">ท้องว่าง: ยังไม่ได้กินเหรียญวันนี้</span>
+              <h3 id="petTitle" class="text-white font-extrabold text-lg leading-tight">ไข่ของฉัน</h3>
+              <p id="petSub" class="text-xs mt-0.5" style="color:#d9ceff"></p>
             </div>
+            <span id="petBadge" class="text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap" style="background:rgba(255,255,255,.18);color:#fff">ไข่</span>
           </div>
-          <span id="petBadgeTag" class="text-xs bg-indigo-600 text-white font-bold px-3 py-1 rounded-full shadow-sm">
-            ร่าง 1: เบบี้
-          </span>
-        </div>
 
-        <!-- กล่องคำพูด 3D ลอยเหนือหัว -->
-        <div class="z-20 my-2 max-w-[290px] sm:max-w-sm text-center">
-          <div class="speech-bubble-3d px-4 py-2.5">
-            <p id="petSpeechHead" class="text-xs sm:text-sm font-bold text-slate-700">
-              "วันนี้กระปุกยังว่าง... หิวจังเลย รอเงินฝากมาเลี้ยงดูอยู่น้า 🥺"
-            </p>
+          <div class="flex justify-center mt-3"><div class="bubble" id="petSpeech">…</div></div>
+
+          <div class="flex-1"></div>
+
+          <div class="mb-2 text-center" style="pointer-events:auto">
+            <button id="btnHatch" class="btn btn-brand hidden" style="background:linear-gradient(135deg,#ffb020,#ff7a8f);box-shadow:0 12px 28px -10px rgba(255,140,60,.8)">🐣 ฟักไข่เลย!</button>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-white mb-1.5">
+              <span id="barLeft">ความอบอุ่นของไข่</span>
+              <span id="barLabel">0 / 1,000 บาท</span>
+            </div>
+            <div class="bar"><i id="barFill" style="width:0%"></i><b style="left:25%"></b><b style="left:50%"></b><b style="left:75%"></b></div>
           </div>
         </div>
-
-        <!-- ตัวละครสัตว์เลี้ยง 3D ขนาดใหญ่ (แตะจิ้มเล่นได้) -->
-        <div class="relative flex flex-col items-center justify-center my-3 cursor-pointer select-none" onclick="petInteractClick()">
-          <div id="petMainAvatar" class="text-8xl sm:text-9xl filter drop-shadow-2xl transition-all duration-300 pet-idle">
-            🐷
-          </div>
-          <div id="petMainShadow" class="w-28 sm:w-36 h-4 bg-indigo-950/20 rounded-full blur-[4px] mt-2 animate-shadow-3d"></div>
-        </div>
-
-        <!-- แถบเกจพลังความอุดมสมบูรณ์ -->
-        <div class="w-full max-w-md z-10">
-          <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
-            <span>⚡ พลังความอุดมสมบูรณ์</span>
-            <span id="petBarLabel" class="text-indigo-600 font-bold">0 / 100 บาท</span>
-          </div>
-          <div class="w-full bg-slate-200/80 rounded-full h-3.5 p-0.5 border border-slate-300 shadow-inner">
-            <div id="petBarFill" class="bg-gradient-to-r from-amber-400 via-emerald-400 to-teal-400 h-full rounded-full transition-all duration-700 shadow-sm" style="width: 10%;"></div>
-          </div>
-          <p class="text-center text-[11px] text-slate-400 mt-2">💡 แตะที่ตัวน้องเพื่อเล่นด้วยกันได้นะ!</p>
-        </div>
-
       </div>
 
-      <!-- ฟอร์มส่งยอดฝากเงิน -->
-      <div class="clay-card p-5 sm:p-6">
-        <h4 class="font-bold text-slate-800 mb-2 flex items-center gap-2">
-          <span>📥</span> ส่งยอดฝากเงิน
-        </h4>
+      <div id="shopCard" class="card p-5 sm:p-6" style="display:none">
+        <div class="flex items-center justify-between mb-3 gap-3">
+          <div>
+            <h4 class="font-bold">ร้านค้าของน้อง</h4>
+            <p class="text-xs" style="color:var(--muted)">ฝากเงิน 1 บาท = 1 แต้ม (นับเมื่อคุณครูยืนยันแล้ว)</p>
+          </div>
+          <span class="chip" style="background:#fff1cc;color:#8a5a00;font-size:.9rem;padding:.3rem .9rem">⭐ <b id="ptBalance">0</b> แต้ม</span>
+        </div>
+        <div id="shopTabs" class="flex gap-2 mb-4 overflow-x-auto pb-1"></div>
+        <div id="shopGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        <p id="shopNote" class="text-xs mt-3" style="color:var(--muted)"></p>
+      </div>
+
+      <div class="card p-5 sm:p-6">
+        <h4 class="font-bold mb-3">ฝากเงิน</h4>
         <div class="flex flex-col sm:flex-row gap-3">
-          <input type="number" id="depositAmount" placeholder="ระบุจำนวนเงินที่ต้องการฝาก (บาท)" min="1" 
-                 class="flex-1 px-4 py-2.5 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white/80">
-          <button onclick="handleDepositRequest()" id="btnDeposit" 
-                  class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-6 py-2.5 rounded-2xl transition text-sm flex items-center justify-center gap-2 shadow-md">
-            <span>ส่งยอดฝากเงิน</span>
-          </button>
+          <input id="depositAmount" type="number" inputmode="decimal" min="1" class="field plain flex-1" placeholder="จำนวนเงินที่ต้องการฝาก (บาท)">
+          <button id="btnDeposit" class="btn btn-mint">ส่งยอดฝาก</button>
         </div>
-        <p class="text-xs text-amber-600 mt-2.5 font-medium flex items-center gap-1">
-          <span>⚠️</span> เมื่อกดส่งยอดแล้ว ให้นำเงินสดมาส่งให้คุณครูเพื่อกดยืนยันยอดเงินจริง
-        </p>
+        <p class="text-xs mt-3" style="color:#b7791f">กดส่งยอดแล้ว นำเงินสดไปให้คุณครูกดยืนยัน ยอดจึงจะเข้าสมุดจริง</p>
       </div>
 
-      <!-- ตารางประวัติของตนเอง (พร้อมคอลัมน์ LOG ยอดคงเหลือ) -->
-      <div class="clay-card p-5 sm:p-6">
-        <h4 class="font-bold text-slate-800 mb-3">ประวัติการทำรายการของฉัน</h4>
+      <div class="card p-5 sm:p-6">
+        <h4 class="font-bold mb-3">ประวัติการทำรายการ</h4>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="text-xs text-slate-500 bg-slate-50/70 border-b border-slate-200">
-              <tr>
-                <th class="py-2.5 px-3">วัน-เวลา</th>
-                <th class="py-2.5 px-3">ประเภท</th>
-                <th class="py-2.5 px-3 text-right">จำนวน (บาท)</th>
-                <th class="py-2.5 px-3 text-right">ยอดคงเหลือ (บาท)</th>
-                <th class="py-2.5 px-3 text-center">สถานะ</th>
-              </tr>
-            </thead>
-            <tbody id="studentTxList" class="divide-y divide-slate-100 text-slate-700"></tbody>
+          <table class="w-full">
+            <thead><tr><th>วัน-เวลา</th><th>ประเภท</th><th class="!text-right">จำนวน</th><th class="!text-right">คงเหลือ</th><th class="!text-center">สถานะ</th></tr></thead>
+            <tbody id="studentTxList"></tbody>
           </table>
         </div>
       </div>
-
     </div>
 
-    <!-- 3. หน้าจอคุณครู (Admin View) -->
-    <div id="viewAdmin" class="hidden space-y-6">
-      <div class="clay-card p-5 sm:p-6">
-        <div class="flex justify-between items-center mb-4">
-          <h4 class="font-bold text-slate-800 flex items-center gap-2">
-            <span>⏳</span> รายการรอยืนยันเงินฝาก (นับเงินสดแล้วกดยืนยัน)
-          </h4>
-          <button onclick="loadAdminData()" class="text-xs bg-slate-200/80 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-xl transition font-medium">🔄 รีเฟรช</button>
+    <!-- ===== ADMIN ===== -->
+    <div id="viewAdmin" class="hidden space-y-5">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="card p-4"><p class="text-xs" style="color:var(--muted)">นักเรียน</p><p id="sumCount" class="text-2xl font-extrabold">0</p></div>
+        <div class="card p-4"><p class="text-xs" style="color:var(--muted)">เงินออมรวม (บาท)</p><p id="sumMoney" class="text-2xl font-extrabold">0</p></div>
+        <div class="card p-4"><p class="text-xs" style="color:var(--muted)">รอยืนยัน</p><p id="sumPending" class="text-2xl font-extrabold" style="color:var(--amber)">0</p></div>
+      </div>
+
+      <div class="card p-5 sm:p-6">
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="font-bold">รายการรอยืนยันเงินฝาก</h4>
+          <button id="btnRefresh" class="btn btn-ghost text-xs !py-1.5 !px-3">รีเฟรช</button>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="text-xs text-slate-500 bg-slate-50/70 border-b border-slate-200">
-              <tr>
-                <th class="py-2.5 px-3">วัน-เวลา</th>
-                <th class="py-2.5 px-3">ชื่อ - รหัสนักเรียน</th>
-                <th class="py-2.5 px-3 text-right">จำนวนเงิน</th>
-                <th class="py-2.5 px-3 text-center">การดำเนินการ</th>
-              </tr>
-            </thead>
-            <tbody id="pendingTxList" class="divide-y divide-slate-100"></tbody>
+          <table class="w-full">
+            <thead><tr><th>วัน-เวลา</th><th>นักเรียน</th><th class="!text-right">จำนวน</th><th class="!text-center">ดำเนินการ</th></tr></thead>
+            <tbody id="pendingTxList"></tbody>
           </table>
         </div>
       </div>
 
-      <div class="clay-card p-5 sm:p-6">
-        <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
-          <span>📤</span> ทำรายการถอนเงินให้นักเรียน
-        </h4>
+      <div class="card p-5 sm:p-6">
+        <h4 class="font-bold mb-3">ถอนเงินให้นักเรียน</h4>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <select id="withdrawStudentSelect" class="px-3 py-2.5 rounded-2xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white/90">
-            <option value="">-- เลือกนักเรียน --</option>
-          </select>
-          <input type="number" id="withdrawAmount" placeholder="ระบุจำนวนเงินที่ต้องการถอน" min="1" class="px-4 py-2.5 rounded-2xl border border-slate-300 text-sm outline-none bg-white/90">
-          <button onclick="handleWithdraw()" id="btnWithdraw" class="bg-rose-600 hover:bg-rose-700 text-white font-medium py-2.5 rounded-2xl transition text-sm flex items-center justify-center gap-2 shadow-md">
-            <span>ยืนยันการถอนเงิน</span>
-          </button>
+          <select id="withdrawStudentSelect" class="field plain"><option value="">เลือกนักเรียน</option></select>
+          <input id="withdrawAmount" type="number" min="1" class="field plain" placeholder="จำนวนเงินที่ถอน">
+          <button id="btnWithdraw" class="btn btn-rose">ยืนยันการถอน</button>
         </div>
       </div>
 
-      <div class="clay-card p-5 sm:p-6">
-        <h4 class="font-bold text-slate-800 mb-3">สรุปยอดเงินออมและสัตว์เลี้ยง</h4>
+      <div class="card p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <h4 class="font-bold">ความคืบหน้าของไข่และเงินออม</h4>
+          <input id="searchStudent" class="field plain sm:!w-64" placeholder="ค้นหาชื่อ / รหัส / ห้อง">
+        </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="text-xs text-slate-500 bg-slate-50/70 border-b border-slate-200">
-              <tr>
-                <th class="py-2.5 px-3">รหัส</th>
-                <th class="py-2.5 px-3">ชื่อ - นามสกุล</th>
-                <th class="py-2.5 px-3">ชั้นเรียน</th>
-                <th class="py-2.5 px-3 text-center">คู่หู</th>
-                <th class="py-2.5 px-3 text-right">ยอดคงเหลือ (บาท)</th>
-              </tr>
-            </thead>
-            <tbody id="adminStudentList" class="divide-y divide-slate-100 text-slate-700"></tbody>
+          <table class="w-full">
+            <thead><tr><th>รหัส</th><th>ชื่อ - นามสกุล</th><th>ห้อง</th><th style="min-width:150px">ไข่ (ถึงเป้าหมาย)</th><th>สัตว์เลี้ยง</th><th class="!text-right">คงเหลือ</th><th></th></tr></thead>
+            <tbody id="adminStudentList"></tbody>
           </table>
         </div>
       </div>
     </div>
-
   </main>
+</div>
 
-  <footer class="text-center py-4 text-xs text-slate-400 font-medium z-10">
-    ระบบบันทึกการออมเงินนักเรียน &copy; 2026
-  </footer>
+<!-- หน้าต่างจัดการสัตว์เลี้ยง (คุณครู) -->
+<div id="petModal" style="display:none;position:fixed;inset:0;z-index:70;align-items:center;justify-content:center;padding:1rem;background:rgba(30,27,58,.55)">
+  <div class="card p-6 w-full max-w-md" style="max-height:92vh;overflow:auto">
+    <div class="flex justify-between items-start mb-4 gap-3">
+      <div><h4 class="font-bold text-lg" id="pmName">นักเรียน</h4><p class="text-xs mt-0.5" id="pmInfo" style="color:var(--muted)"></p></div>
+      <button id="pmClose" class="btn btn-ghost !py-1.5 !px-3 text-sm">ปิด</button>
+    </div>
 
-  <script>
-    // 🔴 วาง URL Web App จาก Google Apps Script ตรงนี้
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxmxWYuq1lvwHJkFY5YddcxscnCXhFU7WXhlUi_GOm1s-obmTDJAYt2Btg___e1mVsQ/exec";
+    <label class="block text-xs font-semibold mb-1" for="pmSpecies">สัตว์เลี้ยงที่จะฟักออกมา</label>
+    <div class="flex gap-2 mb-5">
+      <select id="pmSpecies" class="field plain"></select>
+      <button id="pmSaveSpecies" class="btn btn-brand !px-4">บันทึก</button>
+    </div>
 
-    let currentRole = 'STUDENT';
-    let currentUser = null;
+    <label class="block text-xs font-semibold mb-1" for="pmFile">โมเดล 3D ของนักเรียนคนนี้ (.glb ไม่เกิน 4 MB)</label>
+    <input id="pmFile" type="file" accept=".glb" class="block w-full text-sm mb-2">
+    <div class="flex gap-2 mb-1">
+      <button id="pmUpload" class="btn btn-mint !py-2 flex-1 text-sm">อัปโหลดโมเดล</button>
+      <button id="pmClearModel" class="btn btn-ghost !py-2 text-sm">ลบโมเดล</button>
+    </div>
+    <p class="text-xs mb-5" style="color:var(--muted)">ถ้ามีโมเดลที่อัปโหลด จะใช้แทนโมเดลสัตว์ในระบบ (ของตกแต่งแบบสวมใส่จะไม่แสดงบนโมเดลที่อัปโหลดเอง)</p>
 
-    // ฐานข้อมูลสัตว์เลี้ยง 4 สายพันธุ์ พร้อม 4 ขั้นวิวัฒนาการ
-    const PET_SPECIES = {
-      pig: {
-        name: "น้องหมูทอง",
-        stages: [
-          { icon: "🐷", title: "ลูกหมูน้อยตัวจิ๋ว", badge: "ร่าง 1: เบบี้" },
-          { icon: "🐖", title: "น้องหมูวัยซน", badge: "ร่าง 2: วัยรุ่น" },
-          { icon: "🐽", title: "เจ้าหมูพุงโต", badge: "ร่าง 3: พุงป่อง" },
-          { icon: "👑🐷", title: "ราชาหมูทองคำอ้วนพี", badge: "ร่าง 4: มหาเศรษฐี" }
-        ]
-      },
-      dino: {
-        name: "น้องไดโนเสาร์",
-        stages: [
-          { icon: "🐣", title: "เบบี้ทีเร็กซ์ฟักไข่", badge: "ร่าง 1: เบบี้" },
-          { icon: "🦖", title: "ไดโนเสาร์วัยวิ่งเล่น", badge: "ร่าง 2: วัยรุ่น" },
-          { icon: "🦕", title: "ไดโนเสาร์พุงแน่น", badge: "ร่าง 3: พุงป่อง" },
-          { icon: "👑🦖", title: "ราชันย์ไดโนเสาร์ทองคำ", badge: "ร่าง 4: มหาเศรษฐี" }
-        ]
-      },
-      cat: {
-        name: "น้องแมวนำโชค",
-        stages: [
-          { icon: "🐱", title: "ลูกแมวจิ๋วตัวนุ่ม", badge: "ร่าง 1: เบบี้" },
-          { icon: "🐈", title: "เหมียววัยคล่องแคล่ว", badge: "ร่าง 2: วัยรุ่น" },
-          { icon: "😸", title: "เหมียวส้มพุงย้วย", badge: "ร่าง 3: พุงป่อง" },
-          { icon: "👑🐱", title: "พญาเหมียวกวักทรัพย์", badge: "ร่าง 4: มหาเศรษฐี" }
-        ]
-      },
-      panda: {
-        name: "น้องหมีแพนด้า",
-        stages: [
-          { icon: "🐼", title: "ลูกหมีตัวกระจิ๋ว", badge: "ร่าง 1: เบบี้" },
-          { icon: "🐾", title: "แพนด้านักกลิ้ง", badge: "ร่าง 2: วัยรุ่น" },
-          { icon: "🐻‍❄️", title: "แพนด้าพุงกลมดิก", badge: "ร่าง 3: พุงป่อง" },
-          { icon: "👑🐼", title: "จอมยุทธ์แพนด้าเงินล้าน", badge: "ร่าง 4: มหาเศรษฐี" }
-        ]
-      }
-    };
+    <button id="pmReset" class="btn btn-rose w-full">รีเซ็ต: ให้สัตว์เลี้ยงกลับเป็นไข่</button>
+    <p class="text-xs mt-2" style="color:var(--muted)">แต้ม ของที่ซื้อ และยอดเงินจะไม่หาย มีผลแค่สัตว์เลี้ยงกลับไปเป็นไข่ใหม่</p>
+  </div>
+</div>
 
-    // ฟังก์ชันเรียก API เชื่อมต่อ Apps Script พร้อมระบบ Auto-Retry
-    async function apiCall(payload, retries = 2) {
-      try {
-        const response = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          redirect: 'follow',
-          body: JSON.stringify(payload),
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' }
-        });
-        
-        const text = await response.text();
-        try {
-          return JSON.parse(text);
-        } catch (parseErr) {
-          if (retries > 0) {
-            await new Promise(r => setTimeout(r, 1200));
-            return await apiCall(payload, retries - 1);
-          }
-          throw new Error("เซิร์ฟเวอร์ไม่ได้ตอบกลับเป็น JSON");
-        }
-      } catch (err) {
-        if (retries > 0) {
-          await new Promise(r => setTimeout(r, 1200));
-          return await apiCall(payload, retries - 1);
-        }
-        throw err;
+<!-- three.js (pin เวอร์ชัน) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+<script>
+/* =====================================================================
+   ตั้งค่า
+   ===================================================================== */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxmxWYuq1lvwHJkFY5YddcxscnCXhFU7WXhlUi_GOm1s-obmTDJAYt2Btg___e1mVsQ/exec";
+const HATCH_GOAL = 1000;          // ต้องออมให้ครบเท่านี้ไข่จึงฟัก
+const CROWN_AT   = 3000;          // ยอดที่สัตว์เลี้ยงได้มงกุฎ
+
+/* ถ้ามีไฟล์โมเดล 3D (.glb) ใส่ path ที่นี่ได้เลย เช่น cat: 'Game/models/cat.glb'
+   ถ้าเป็น null ระบบจะใช้โมเดลที่สร้างในโค้ด (ไม่ต้องมีไฟล์) */
+const PET_MODELS = { pig:null, dino:null, cat:null, panda:null };
+
+const PET_SPECIES = {
+  pig:   { name:'น้องหมูทอง' },
+  dino:  { name:'น้องไดโน' },
+  cat:   { name:'น้องแมวนำโชค' },
+  panda: { name:'น้องแพนด้า' }
+};
+
+/* =====================================================================
+   ตัวช่วยทั่วไป
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 2) => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
+const store = {
+  get(k){ try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { sessionStorage.removeItem(k); } catch {} }
+};
+const lstore = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} }
+};
+
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function setBusy(btn, busy, label) {
+  if (busy) { btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> ' + (label || 'กำลังทำรายการ'); }
+  else { btn.disabled = false; btn.innerHTML = btn.dataset.label || btn.innerHTML; }
+}
+
+async function apiCall(payload, retries = 2) {
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST', redirect: 'follow',
+      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+    });
+    const text = await res.text();
+    try { return JSON.parse(text); }
+    catch { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง'); }
+  } catch (err) {
+    if (retries > 0) { await new Promise(r => setTimeout(r, 1000)); return apiCall(payload, retries - 1); }
+    throw err;
+  }
+}
+
+/* hash คงที่จากรหัสนักเรียน → ใช้กำหนดหน้าตาไข่และสายพันธุ์ */
+function hashStr(s) { let h = 2166136261 >>> 0; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const EGG_COLORS = [
+  ['#fbcfe8','#f9a8d4','#be185d','ชมพู'], ['#bae6fd','#7dd3fc','#0369a1','ฟ้า'],
+  ['#bbf7d0','#86efac','#15803d','เขียวมินต์'], ['#fde68a','#fcd34d','#b45309','เหลืองทอง'],
+  ['#ddd6fe','#c4b5fd','#6d28d9','ม่วง'], ['#fed7aa','#fdba74','#c2410c','ส้ม'],
+  ['#fecaca','#fca5a5','#b91c1c','แดง'], ['#a7f3d0','#5eead4','#0f766e','เขียวน้ำทะเล']
+];
+const EGG_PATTERNS = ['ลายจุด','ลายคลื่น','ลายซิกแซก','ลายดาว','ลายโพลก้าดอท'];
+function eggDesign(id) {
+  const h = hashStr(id);
+  const c = EGG_COLORS[h % EGG_COLORS.length];
+  const p = (h >>> 4) % EGG_PATTERNS.length;
+  return { seed: h, c, p, name: `ไข่สี${c[3]} ${EGG_PATTERNS[p]}` };
+}
+function speciesOf(student) {
+  if (student && PET_SPECIES[student.petType]) return student.petType;
+  const keys = Object.keys(PET_SPECIES);
+  return keys[(hashStr(student?.id) >>> 8) % keys.length];
+}
+
+/* =====================================================================
+   3D ENGINE (three.js)
+   ===================================================================== */
+const Pet3D = (() => {
+  let renderer, scene, camera, holder, clock, wrap, raf = 0, inited = false;
+  let state = 'none', curKey = '', eggObj = null, petObj = null, shadow = null;
+  let info = { pct: 0, ready: false, mood: 'hungry', scale: 1 };
+  let rotY = 0.35, poke = 0, hatchT = 0, shards = [], blinkAt = 2;
+  let drag = { on: false, x: 0, moved: 0 };
+  let lastO = null;
+  let cb = {};   // onTap, onHatchStart, onHatchEnd, onPoke
+
+  const M = (c, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: .02 }, extra));
+  const sphG = new THREE.SphereGeometry(1, 36, 28), coneG = new THREE.ConeGeometry(1, 1, 24), cylG = new THREE.CylinderGeometry(1, 1, 1, 24);
+
+  function S(geo, col, x, y, z, sx = 1, sy = sx, sz = sx) {
+    const m = new THREE.Mesh(geo, M(col)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m;
+  }
+
+  /* ---------- ไข่ ---------- */
+  function makeEggGeo() {
+    const g = new THREE.SphereGeometry(1, 56, 44), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = (y + 1) / 2, w = 1 - 0.2 * t;
+      p.setXYZ(i, x * w, y * 1.28, z * w);
+    }
+    g.computeVertexNormals(); return g;
+  }
+  function eggCanvas(d) {
+    const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'), r = rng(d.seed), [c1, c2, ac] = d.c;
+    const grd = x.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, c1); grd.addColorStop(1, c2);
+    x.fillStyle = grd; x.fillRect(0, 0, W, H);
+    const wrapDraw = fn => [-W, 0, W].forEach(dx => { x.save(); x.translate(dx, 0); fn(); x.restore(); });
+    x.fillStyle = ac; x.strokeStyle = ac; x.lineWidth = 14; x.lineCap = 'round'; x.lineJoin = 'round';
+    if (d.p === 0) {          // จุด
+      for (let i = 0; i < 34; i++) { const cx = r() * W, cy = 60 + r() * (H - 120), rad = 12 + r() * 26;
+        x.globalAlpha = .75; wrapDraw(() => { x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fill(); }); }
+    } else if (d.p === 1) {   // คลื่น
+      for (let k = 0; k < 4; k++) { const y0 = 90 + k * 100; x.globalAlpha = .8; x.beginPath();
+        for (let px = 0; px <= W; px += 8) { const py = y0 + Math.sin(px / W * Math.PI * 8) * 26; px ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    } else if (d.p === 2) {   // ซิกแซก
+      for (let k = 0; k < 3; k++) { const y0 = 120 + k * 130; x.globalAlpha = .85; x.beginPath();
+        for (let i = 0; i <= 32; i++) { const px = i * W / 32, py = y0 + (i % 2 ? 36 : -36); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    } else if (d.p === 3) {   // ดาว
+      for (let i = 0; i < 18; i++) { const cx = r() * W, cy = 70 + r() * (H - 140), R = 18 + r() * 22; x.globalAlpha = .85;
+        wrapDraw(() => { x.beginPath(); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, rr = j % 2 ? R * .45 : R; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fill(); }); }
+    } else {                  // โพลก้าดอท
+      for (let row = 0; row < 6; row++) for (let i = 0; i < 16; i++) { const cx = (i + (row % 2 ? .5 : 0)) * W / 16, cy = 60 + row * 76; x.globalAlpha = .8; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill(); }
+    }
+    x.globalAlpha = .18; x.fillStyle = '#fff';
+    for (let i = 0; i < 60; i++) { x.beginPath(); x.arc(r() * W, r() * H, 2 + r() * 4, 0, 7); x.fill(); }
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+  }
+  function crackCanvas(seed) {
+    const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'), r = rng(seed ^ 0x9e3779b9);
+    x.strokeStyle = '#4a2f1c'; x.lineWidth = 7; x.lineCap = 'round'; x.lineJoin = 'round';
+    for (let k = 0; k < 4; k++) {
+      let px = (W * (.12 + k * .25)) + r() * 60, py = 150 + r() * 80; x.beginPath(); x.moveTo(px, py);
+      for (let i = 0; i < 9; i++) { px += (r() - .5) * 70; py += 22 + r() * 22; x.lineTo(px, py);
+        if (r() > .7) { x.moveTo(px, py); x.lineTo(px + (r() - .5) * 90, py + 30 + r() * 30); x.moveTo(px, py); } }
+      x.stroke();
+    }
+    return new THREE.CanvasTexture(cv);
+  }
+
+  function buildEgg(id) {
+    const d = eggDesign(id), geo = makeEggGeo();
+    const mat = new THREE.MeshPhysicalMaterial({ map: eggCanvas(d), roughness: .32, clearcoat: .7, clearcoatRoughness: .25, emissive: new THREE.Color(d.c[1]), emissiveIntensity: 0 });
+    const crackMat = new THREE.MeshBasicMaterial({ map: crackCanvas(d.seed), transparent: true, opacity: 0, depthWrite: false });
+    const egg = new THREE.Mesh(geo, mat), crack = new THREE.Mesh(geo, crackMat); crack.scale.setScalar(1.006);
+    const g = new THREE.Group(); g.add(egg, crack); holder.add(g);
+    eggObj = { g, mat, crackMat, d, geo };
+  }
+
+  /* ---------- สัตว์เลี้ยง ---------- */
+  function addEyes(g, col, y, spread, z, size) {
+    const eyes = [];
+    [-1, 1].forEach(s => {
+      const e = S(sphG, col, s * spread, y, z, size, size * 1.15, size * .7);
+      const hl = S(sphG, '#ffffff', s * spread + size * .3, y + size * .4, z + size * .55, size * .35); hl.material = new THREE.MeshBasicMaterial({ color: '#fff' });
+      g.add(e, hl); eyes.push(e, hl);
+    });
+    return eyes;
+  }
+  function addCrown(g, y) {
+    const c = new THREE.Group(), gold = M('#ffc933', { metalness: .6, roughness: .3 });
+    const band = new THREE.Mesh(cylG, gold); band.scale.set(.34, .16, .34); c.add(band);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, sp = new THREE.Mesh(coneG, gold); sp.scale.set(.09, .24, .09); sp.position.set(Math.cos(a) * .3, .2, Math.sin(a) * .3); c.add(sp);
+      const gem = S(sphG, '#ff5d8f', Math.cos(a) * .3, .36, Math.sin(a) * .3, .045); c.add(gem); }
+    c.position.set(0, y, 0); c.rotation.x = -.08; g.add(c);
+  }
+  function feet(g, col, z = .45) { [[-.5, z], [.5, z], [-.5, -z], [.5, -z]].forEach(([x, zz]) => g.add(S(sphG, col, x, .16, zz, .3, .2, .3))); }
+  function body(g, col) { const b = S(sphG, col, 0, 1, 0, 1, .92, .95); g.add(b); return b; }
+  function cheeks(g, col) { [-1, 1].forEach(s => g.add(S(sphG, col, s * .62, 1.0, .68, .16, .1, .06))); }
+  function smile(g, y, z) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(.12, .02, 8, 16, Math.PI), new THREE.MeshBasicMaterial({ color: '#5b2a3d' }));
+    m.position.set(0, y, z); m.rotation.z = Math.PI; g.add(m);
+  }
+
+  const BUILDERS = {
+    pig(g) {
+      body(g, '#f9a8d4');
+      [-1, 1].forEach(s => { const e = S(coneG, '#f472b6', s * .6, 1.85, .05, .3, .42, .22); e.rotation.z = -s * .45; g.add(e); });
+      const sn = S(cylG, '#f472b6', 0, .93, .93, .34, .2, .34); sn.rotation.x = Math.PI / 2; g.add(sn);
+      [-1, 1].forEach(s => g.add(S(sphG, '#a4305f', s * .11, .93, 1.13, .05)));
+      cheeks(g, '#fb7185'); feet(g, '#f472b6'); g.add(S(sphG, '#f472b6', 0, .8, -.95, .13));
+      return addEyes(g, '#2a1b3d', 1.28, .4, .83, .1);
+    },
+    cat(g) {
+      body(g, '#fdba74');
+      [-1, 1].forEach(s => { const e = S(coneG, '#fdba74', s * .58, 1.9, 0, .3, .46, .2); e.rotation.z = -s * .25; g.add(e); g.add(S(coneG, '#f9a8d4', s * .58, 1.87, .08, .16, .3, .1)); });
+      g.add(S(sphG, '#f472b6', 0, 1.02, .93, .08, .06, .05));
+      [-1, 1].forEach(s => [-1, 0, 1].forEach(k => { const w = S(cylG, '#7c4a2a', s * .75, .98 + k * .07, .8, .01, .3, .01); w.rotation.z = Math.PI / 2 + s * k * .15; g.add(w); }));
+      for (let i = -1; i <= 1; i++) g.add(S(sphG, '#ea8a2c', i * .15, 1.74, .45, .04, .14, .03));
+      feet(g, '#fdba74'); [[.85, .55, -.65, .16], [1.05, .85, -.72, .14], [1.08, 1.18, -.68, .12]].forEach(([x, y, z, r]) => g.add(S(sphG, '#fdba74', x, y, z, r)));
+      smile(g, .92, .94); cheeks(g, '#fb9a8a');
+      return addEyes(g, '#2a1b3d', 1.28, .4, .83, .1);
+    },
+    dino(g) {
+      body(g, '#86efac');
+      g.add(S(sphG, '#dcfce7', 0, .8, .55, .7, .62, .55));
+      g.add(S(sphG, '#86efac', 0, .98, .8, .6, .42, .4));
+      [[0, 1.95, -.05, .2], [0, 1.78, -.55, .24], [0, 1.45, -.88, .22]].forEach(([x, y, z, s]) => { const sp = S(coneG, '#f59e0b', x, y, z, s, s * 1.5, s); sp.rotation.x = -.4; g.add(sp); });
+      const tail = S(coneG, '#6ee7a0', 0, .6, -1.3, .38, 1.1, .38); tail.rotation.x = -Math.PI / 2 - .2; g.add(tail);
+      [-1, 1].forEach(s => { g.add(S(sphG, '#86efac', s * .98, .75, .42, .2)); g.add(S(sphG, '#22a860', s * .12, 1.0, 1.15, .035)); });
+      feet(g, '#4ade80'); cheeks(g, '#fda4af'); smile(g, .88, 1.1);
+      return addEyes(g, '#2a1b3d', 1.3, .4, .82, .1);
+    },
+    panda(g) {
+      body(g, '#ffffff');
+      [-1, 1].forEach(s => { g.add(S(sphG, '#1f1b2e', s * .72, 1.78, 0, .3)); g.add(S(sphG, '#1f1b2e', s * .38, 1.17, .8, .2, .27, .1)); });
+      [-1, 1].forEach(s => { const a = S(sphG, '#1f1b2e', s * .95, .72, .4, .28, .42, .28); a.rotation.z = s * .4; g.add(a); });
+      [[-.5, .45], [.5, .45], [-.5, -.45], [.5, -.45]].forEach(([x, z]) => g.add(S(sphG, '#1f1b2e', x, .2, z, .34, .24, .36)));
+      g.add(S(sphG, '#1f1b2e', 0, .98, .94, .13, .09, .08)); smile(g, .86, .95); cheeks(g, '#ffb3c6');
+      return addEyes(g, '#ffffff', 1.19, .38, .88, .06);
+    }
+  };
+
+  const EYE_Y = { pig: 1.28, cat: 1.28, dino: 1.3, panda: 1.19 };
+  function addAccessories(g, species, eq) {
+    const ey = EYE_Y[species] || 1.28, B = c => new THREE.MeshBasicMaterial({ color: c });
+    if (eq.hat === 'party') {
+      const c = S(coneG, '#ff6fb5', 0, 2.3, 0, .32, .7, .32); c.rotation.z = -.12; g.add(c);
+      g.add(S(sphG, '#ffd23f', .04, 2.67, 0, .09));
+      const st = S(cylG, '#ffd23f', 0, 2.05, 0, .27, .03, .27); st.rotation.z = -.12; g.add(st);
+    } else if (eq.hat === 'wizard') {
+      g.add(S(cylG, '#3b3a8f', 0, 1.93, 0, .72, .04, .72));
+      const c = S(coneG, '#4b49b8', 0, 2.45, 0, .42, 1.05, .42); c.rotation.z = .15; g.add(c);
+      g.add(S(sphG, '#ffd23f', .12, 2.4, .38, .07));
+    } else if (eq.hat === 'cap') {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), M('#ef4444'));
+      dome.scale.set(.6, .45, .6); dome.position.set(0, 1.76, 0); g.add(dome);
+      g.add(S(cylG, '#dc2626', 0, 1.78, .55, .38, .04, .34));
+    } else if (eq.hat === 'ribbon') {
+      [-1, 1].forEach(s2 => { const w = S(coneG, '#ff5d8f', .62 + s2 * .17, 1.78, .38, .17, .22, .1); w.rotation.z = -s2 * Math.PI / 2; g.add(w); });
+      g.add(S(sphG, '#ff2f6f', .62, 1.78, .38, .09));
+    }
+    if (eq.face === 'glasses') {
+      [-1, 1].forEach(s2 => { const r = new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 8, 24), B('#2a1b3d')); r.position.set(s2 * .4, ey, .93); g.add(r); });
+      const br = new THREE.Mesh(cylG, B('#2a1b3d')); br.scale.set(.02, .2, .02); br.rotation.z = Math.PI / 2; br.position.set(0, ey, .94); g.add(br);
+    } else if (eq.face === 'sunglasses') {
+      [-1, 1].forEach(s2 => { const l = new THREE.Mesh(sphG, B('#14102a')); l.scale.set(.25, .19, .05); l.position.set(s2 * .4, ey, .93); g.add(l); });
+      const br = new THREE.Mesh(cylG, B('#14102a')); br.scale.set(.02, .2, .02); br.rotation.z = Math.PI / 2; br.position.set(0, ey, .94); g.add(br);
+    }
+    if (eq.neck === 'scarf') {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(.88, .13, 12, 32), M('#ef4444')); t.rotation.x = Math.PI / 2; t.position.y = .66; t.scale.set(1, .96, 1); g.add(t);
+      g.add(S(cylG, '#ef4444', .4, .42, .88, .13, .3, .06));
+    } else if (eq.neck === 'bowtie') {
+      [-1, 1].forEach(s2 => { const w = S(coneG, '#3b82f6', s2 * .17, .72, .92, .16, .2, .08); w.rotation.z = -s2 * Math.PI / 2; g.add(w); });
+      g.add(S(sphG, '#1d4ed8', 0, .72, .93, .07));
+    }
+  }
+
+  function buildPet(species, crown, eq) {
+    eq = eq || {};
+    const g = new THREE.Group(), eyes = (BUILDERS[species] || BUILDERS.pig)(g);
+    if (crown && !eq.hat) addCrown(g, 2.12);
+    addAccessories(g, species, eq);
+    holder.add(g);
+    petObj = { g, eyes };
+  }
+
+  function placeModel(gltf, crown, key) {
+    if (curKey !== key) return;
+    const m = gltf.scene, box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
+    m.scale.setScalar(2.1 / Math.max(size.y, 0.001));
+    box.setFromObject(m); m.position.y -= box.min.y;
+    const g = new THREE.Group(); g.add(m); if (crown) addCrown(g, 2.3);
+    const born = petObj ? petObj.born : undefined;
+    if (petObj) holder.remove(petObj.g);
+    holder.add(g); petObj = { g, eyes: [], born };
+  }
+  function loadGLB(url, crown, key) {
+    if (!THREE.GLTFLoader) return;
+    new THREE.GLTFLoader().load(url, gltf => placeModel(gltf, crown, key), undefined, () => {});
+  }
+  function applyModel(buf, crown, key) {
+    if (!THREE.GLTFLoader || !buf) return;
+    try { new THREE.GLTFLoader().parse(buf, '', gltf => placeModel(gltf, crown, key), () => {}); } catch (e) { console.warn(e); }
+  }
+
+  function clearHolder() {
+    while (holder.children.length) {
+      const o = holder.children[0]; holder.remove(o);
+      o.traverse(n => { if (n.material) { (n.material.map) && n.material.map.dispose(); n.material.dispose(); } });
+    }
+    eggObj = petObj = null; shards = [];
+  }
+
+  /* ---------- scene ---------- */
+  function init(el) {
+    wrap = el;
+    if (!window.THREE) { wrap.innerHTML = '<div style="color:#fff;text-align:center;padding-top:30%">โหลดโมดูล 3D ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต</div>'; return false; }
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    wrap.appendChild(renderer.domElement);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(34, 1, .1, 50);
+    camera.position.set(0, 2.6, 8.6); camera.lookAt(0, 1.35, 0);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a6be0, .95));
+    const key = new THREE.DirectionalLight(0xfff1e0, 1.05); key.position.set(3, 6, 5); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xb99bff, .6); rim.position.set(-4, 3, -4); scene.add(rim);
+    holder = new THREE.Group(); scene.add(holder);
+
+    const sc = document.createElement('canvas'); sc.width = sc.height = 128;
+    const sx = sc.getContext('2d'), gr = sx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(20,0,60,.55)'); gr.addColorStop(1, 'rgba(20,0,60,0)'); sx.fillStyle = gr; sx.fillRect(0, 0, 128, 128);
+    shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = .01; scene.add(shadow);
+
+    clock = new THREE.Clock();
+    new ResizeObserver(resize).observe(wrap); resize();
+
+    const cv = renderer.domElement;
+    cv.addEventListener('pointerdown', e => { drag = { on: true, x: e.clientX, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!drag.on) return; const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx); rotY += dx * .01; });
+    cv.addEventListener('pointerup', () => { if (drag.on && drag.moved < 6) tap(); drag.on = false; });
+    document.addEventListener('visibilitychange', () => { document.hidden ? stop() : start(); });
+    inited = true; return true;
+  }
+  function resize() {
+    if (!wrap) return;
+    const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.position.z = w / h < .8 ? 10.2 : 8.6; camera.updateProjectionMatrix();
+  }
+
+  /* ---------- interaction ---------- */
+  function tap() {
+    if (state === 'egg' && info.ready) return startHatch();
+    if (state === 'hatching') return;
+    poke = 1; cb.onPoke && cb.onPoke(state);
+  }
+  function startHatch() {
+    if (state !== 'egg' || !info.ready) return;
+    state = 'hatching'; hatchT = 0; cb.onHatchStart && cb.onHatchStart();
+  }
+  function burst() {
+    const col = eggObj.d.c[1];
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(.28, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(i % 2 ? col : eggObj.d.c[0], { side: THREE.DoubleSide }));
+      const a = i / 12 * Math.PI * 2;
+      m.position.set(Math.cos(a) * .5, 1.5 + Math.random() * .8, Math.sin(a) * .5);
+      shards.push({ m, v: new THREE.Vector3(Math.cos(a) * (1.6 + Math.random()), 2.5 + Math.random() * 2, Math.sin(a) * (1.6 + Math.random())), r: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6) });
+      holder.add(m);
+    }
+  }
+
+  /* ---------- sync จากข้อมูลจริง ---------- */
+  function keyOf(o, want) {
+    const eq = o.equip || {};
+    return [want, o.id, o.species, o.balance >= CROWN_AT, eq.hat || '', eq.face || '', eq.neck || '', o.modelVer || ''].join('|');
+  }
+  function sync(o) {   // {id, species, balance, hatched, mood, equip, modelBuf, modelVer}
+    if (!inited) return;
+    lastO = o;
+    const goal = o.goal || HATCH_GOAL;
+    info.pct = Math.min(1, o.balance / goal);
+    info.ready = o.balance >= goal;
+    info.mood = o.mood;
+    if (state === 'hatching' || state === 'hatchPet') return;
+    const want = o.hatched ? 'pet' : 'egg', crown = o.balance >= CROWN_AT, key = want === 'egg' ? ['egg', o.id].join('|') : keyOf(o, want);
+    if (key !== curKey) {
+      clearHolder(); curKey = key; state = want;
+      if (want === 'egg') buildEgg(o.id);
+      else {
+        buildPet(o.species, crown, o.equip);
+        if (o.modelBuf) applyModel(o.modelBuf, crown, key);
+        else if (PET_MODELS[o.species]) loadGLB(PET_MODELS[o.species], crown, key);
       }
     }
+    info.scale = want === 'pet' ? 1 + Math.min(.45, Math.max(0, o.balance - HATCH_GOAL) / 9000) : .62 + .58 * info.pct;
+    start();
+  }
+  function cheer() { poke = 1.6; }
 
-    function switchLoginRole(role) {
-      currentRole = role;
-      const tabSt = document.getElementById('tabStudent');
-      const tabAd = document.getElementById('tabAdmin');
-      const stIdField = document.getElementById('studentIdField');
-      const pinLabel = document.getElementById('pinLabel');
-      const mascot = document.getElementById('mascotIcon');
+  /* ---------- loop ---------- */
+  function start() { if (!raf && inited && !document.hidden) { clock.getDelta(); loop(); } }
+  function stop() { cancelAnimationFrame(raf); raf = 0; }
+  function loop() {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+    poke = Math.max(0, poke - dt * 1.6);
+    if (!drag.on) rotY += dt * (state === 'pet' ? .25 : .15);
+    holder.rotation.y = rotY;
 
-      if (role === 'STUDENT') {
-        tabSt.className = "py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white shadow-sm text-indigo-600 transition-all flex items-center justify-center gap-1.5";
-        tabAd.className = "py-2.5 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5";
-        stIdField.style.display = "block";
-        pinLabel.innerText = "รหัส PIN นักเรียน (4 หลัก)";
-        mascot.innerText = "🐷";
+    if (state === 'egg' && eggObj) {
+      const { g, mat, crackMat } = eggObj, s = g.scale.x + (info.scale - g.scale.x) * Math.min(1, dt * 3);
+      g.scale.setScalar(s);
+      const wob = info.pct > .45 ? Math.pow(Math.max(0, Math.sin(t * 1.4)), 8) * Math.sin(t * 24) * .09 * info.pct : 0;
+      g.rotation.z = wob + Math.sin(t * 1.1) * .015; g.rotation.x = Math.cos(t * .9) * .01;
+      g.position.y = 1.28 * s + Math.sin(t * 1.6) * .05 + poke * Math.sin(poke * 9) * .15;
+      crackMat.opacity += (Math.min(1, Math.max(0, (info.pct - .7) / .3)) - crackMat.opacity) * Math.min(1, dt * 3);
+      mat.emissiveIntensity = info.ready ? .22 + Math.sin(t * 4) * .12 : 0;
+      shadow.scale.setScalar(s * .85);
+    }
+    else if (state === 'hatching' && eggObj) {
+      hatchT += dt; const { g, crackMat, mat } = eggObj;
+      if (hatchT < 1.9) {
+        const k = hatchT / 1.9; crackMat.opacity = 1; mat.emissiveIntensity = .25 + k * .8;
+        g.rotation.z = Math.sin(t * (22 + k * 30)) * (.08 + k * .22);
+        g.scale.setScalar(info.scale * (1 + k * .08));
+        g.position.y = 1.28 * g.scale.x;
       } else {
-        tabAd.className = "py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white shadow-sm text-indigo-600 transition-all flex items-center justify-center gap-1.5";
-        tabSt.className = "py-2.5 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5";
-        stIdField.style.display = "none";
-        pinLabel.innerText = "รหัส PIN คุณครู (แอดมิน)";
-        mascot.innerText = "👩‍🏫";
+        burst(); holder.remove(g); eggObj = null; const crown = lastO.balance >= CROWN_AT; buildPet(lastO.species, crown, lastO.equip); curKey = keyOf(lastO, 'pet'); if (lastO.modelBuf) applyModel(lastO.modelBuf, crown, curKey);
+        petObj.g.scale.setScalar(.01); petObj.born = 0; state = 'hatchPet'; cb.onHatchEnd && cb.onHatchEnd('flash');
       }
     }
+    else if ((state === 'pet' || state === 'hatchPet') && petObj) {
+      const g = petObj.g;
+      let sc = info.scale, jump = 0, sq = 1;
+      if (state === 'hatchPet') {
+        petObj.born += dt; const k = Math.min(1, petObj.born / 1.1), e = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * .22;
+        sc *= Math.max(.01, e); jump = Math.sin(Math.min(1, petObj.born / 1.1) * Math.PI) * .6;
+        if (petObj.born > 2.4) { state = 'pet'; cb.onHatchEnd && cb.onHatchEnd('done'); }
+      }
+      if (info.mood === 'happy') { jump += Math.abs(Math.sin(t * 5.2)) * .55; sq = 1 + Math.cos(t * 10.4) * .05; g.rotation.z = Math.sin(t * 5.2) * .08; }
+      else if (info.mood === 'wait') { jump += Math.abs(Math.sin(t * 2.2)) * .12; g.rotation.z = Math.sin(t * 1.4) * .05; }
+      else { sq = 1 - Math.sin(t * 1.4) * .02 - .03; g.rotation.z = Math.sin(t * .8) * .03; }
+      jump += poke * Math.abs(Math.sin(poke * 8)) * .7;
+      g.scale.set(sc / sq, sc * sq, sc / sq); g.position.y = jump * sc;
+      shadow.scale.setScalar(sc * (1 - jump * .12));
+      if (t > blinkAt) { petObj.eyes.forEach(e => e.scale.y *= .12); if (t > blinkAt + .13) { petObj.eyes.forEach(e => e.scale.y /= .12); blinkAt = t + 2 + Math.random() * 3; } }
+    }
 
-    async function handleLogin() {
-      const id = document.getElementById('loginId').value.trim();
-      const pin = document.getElementById('loginPin').value.trim();
-      const btn = document.getElementById('btnLogin');
+    for (let i = shards.length - 1; i >= 0; i--) {
+      const s = shards[i]; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt);
+      s.m.rotation.x += s.r.x * dt; s.m.rotation.y += s.r.y * dt;
+      if (s.m.position.y < .15) { s.m.position.y = .15; s.v.multiplyScalar(.0); }
+      s.life = (s.life || 0) + dt; if (s.life > 3) { holder.remove(s.m); shards.splice(i, 1); }
+    }
+    renderer.render(scene, camera);
+  }
 
-      if (currentRole === 'STUDENT' && !id) return alert('กรุณากรอกรหัสนักเรียน');
-      if (!pin) return alert('กรุณากรอกรหัส PIN');
+  return { init, sync, cheer, startHatch, setCallbacks(o) { cb = o; }, resize, stop, start, get state() { return state; } };
+})();
 
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> กำลังเข้าสู่ระบบ...';
+/* =====================================================================
+   APP
+   ===================================================================== */
+let currentRole = 'STUDENT', currentUser = null, lastHistory = [], adminStudents = [];
 
-      try {
-        const res = await apiCall({ action: 'login', userId: id, pin: pin, role: currentRole });
-        if (res.success) {
-          document.getElementById('viewLogin').classList.add('hidden');
-          document.getElementById('logoutBtn').classList.remove('hidden');
+function switchLoginRole(role) {
+  currentRole = role;
+  const st = role === 'STUDENT';
+  $('tabStudent').className = 'py-2.5 text-sm font-semibold rounded-xl ' + (st ? 'bg-white shadow-sm' : '');
+  $('tabStudent').style.color = st ? 'var(--brand)' : 'var(--muted)';
+  $('tabAdmin').className = 'py-2.5 text-sm font-semibold rounded-xl ' + (!st ? 'bg-white shadow-sm' : '');
+  $('tabAdmin').style.color = !st ? 'var(--brand)' : 'var(--muted)';
+  $('studentIdField').style.display = st ? 'block' : 'none';
+  $('pinLabel').textContent = st ? 'รหัส PIN นักเรียน' : 'รหัส PIN คุณครู';
+}
 
-          if (res.role === 'STUDENT') {
-            currentUser = res.student;
-            renderStudentView();
-          } else {
-            document.getElementById('viewAdmin').classList.remove('hidden');
-            loadAdminData();
-          }
-        } else {
-          alert(res.message);
-        }
-      } catch (err) {
-        alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>เข้าสู่ระบบ</span> <span>🚀</span>';
+function showApp(role) {
+  $('viewLogin').classList.add('hidden');
+  $('appShell').classList.remove('hidden');
+  $('viewStudent').classList.toggle('hidden', role !== 'STUDENT');
+  $('viewAdmin').classList.toggle('hidden', role !== 'ADMIN');
+}
+
+async function handleLogin(e) {
+  e && e.preventDefault();
+  const id = $('loginId').value.trim(), pin = $('loginPin').value.trim(), btn = $('btnLogin');
+  if (currentRole === 'STUDENT' && !id) return toast('กรุณากรอกเลขประจำตัวนักเรียน', 'err');
+  if (!pin) return toast('กรุณากรอกรหัส PIN', 'err');
+  setBusy(btn, true, 'กำลังเข้าสู่ระบบ');
+  try {
+    const res = await apiCall({ action: 'login', userId: id, pin, role: currentRole });
+    if (!res.success) return toast(res.message || 'เข้าสู่ระบบไม่สำเร็จ', 'err');
+    if (res.role === 'STUDENT') { currentUser = res.student; store.set('sb', { role: 'STUDENT', student: currentUser }); startStudent(); }
+    else { adminPin = pin; store.set('sbp', pin); store.set('sb', { role: 'ADMIN' }); startAdmin(); }
+  } catch (err) { toast('เชื่อมต่อไม่ได้: ' + err.message, 'err'); }
+  finally { setBusy(btn, false); $('loginPin').value = ''; }
+}
+
+function logout() { store.del('sb'); location.reload(); }
+
+/* ---------- Student ---------- */
+let petInited = false;
+function startStudent() {
+  showApp('STUDENT');
+  $('stName').textContent = currentUser.name;
+  $('stClass').textContent = 'ชั้นเรียน ' + currentUser.classRoom;
+  $('stBalance').textContent = fmt(currentUser.balance);
+  if (!petInited) {
+    petInited = Pet3D.init($('petCanvasWrap')) || 'failed';
+  }
+  loadStudentData();
+}
+
+const hatchedKey = () => 'hatched_' + currentUser.id;
+const isHatched = () => petState ? !!petState.hatched : lstore.get(hatchedKey()) === '1';
+
+/* ---------- สถานะสัตว์เลี้ยง / ร้านค้า (เก็บที่เซิร์ฟเวอร์) ---------- */
+let petState = null, modelCache = {}, adminPin = store.get('sbp') || '', shopTab = 'food', shopBusy = false;
+const adminCall = (payload, r) => apiCall(Object.assign({ adminPin }, payload), r);
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/* รายการสินค้า (ราคาต้องตรงกับ PetShop.gs ฝั่งเซิร์ฟเวอร์) */
+const FOODS = {   // b = จำนวนบาทที่ลดจากเป้าหมายฟักไข่เมื่อป้อนไข่ (ต้องตรงกับ FOOD_BOOST ใน PetShop.gs)
+  apple: { n: 'แอปเปิล', e: '🍎', p: 10, b: 20 }, fish: { n: 'ปลาตัวโต', e: '🐟', p: 20, b: 40 },
+  cake: { n: 'เค้กสตรอว์เบอร์รี', e: '🍰', p: 30, b: 60 }, gold: { n: 'เหรียญทองคำ', e: '🪙', p: 50, b: 100 }
+};
+const BOOST_CAP = 300;
+const goalNow = () => (petState && petState.goal) ? petState.goal : HATCH_GOAL;
+const DECOR = {
+  hat:  { party: { n: 'หมวกปาร์ตี้', e: '🎉', p: 40 }, wizard: { n: 'หมวกพ่อมด', e: '🧙', p: 80 }, cap: { n: 'หมวกแก๊ป', e: '🧢', p: 60 }, ribbon: { n: 'ริบบิ้นสีชมพู', e: '🎀', p: 50 } },
+  face: { glasses: { n: 'แว่นกลม', e: '👓', p: 50 }, sunglasses: { n: 'แว่นกันแดด', e: '🕶️', p: 70 } },
+  neck: { scarf: { n: 'ผ้าพันคอ', e: '🧣', p: 60 }, bowtie: { n: 'โบว์ผูกคอ', e: '🤵', p: 45 } },
+  theme: { night: { n: 'ท้องฟ้ายามค่ำ', e: '🌌', p: 0 }, forest: { n: 'ป่าเขียว', e: '🌲', p: 100 }, beach: { n: 'ชายหาด', e: '🏖️', p: 120 }, candy: { n: 'โลกลูกกวาด', e: '🍭', p: 150 } }
+};
+const SHOP_TABS = [['food', 'อาหาร'], ['hat', 'หมวก'], ['face', 'ใบหน้า'], ['neck', 'คอ'], ['theme', 'ฉากหลัง']];
+
+async function ensureModel() {
+  if (!petState || !petState.hasModel) { if (petState) petState.modelBuf = null; return; }
+  const k = currentUser.id + '|' + petState.modelVer;
+  if (!modelCache[k]) {
+    try {
+      const r = await apiCall({ action: 'getModel', studentId: currentUser.id }, 1);
+      if (r.success && r.data) { const bin = atob(r.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); modelCache[k] = u.buffer; }
+    } catch (e) { console.warn('โหลดโมเดลไม่สำเร็จ', e); }
+  }
+  petState.modelBuf = modelCache[k] || null;
+}
+function takePetResponse(r) {
+  if (!(r && r.success && r.pet)) return false;
+  petState = Object.assign({}, r.pet, { points: r.points });
+  return true;
+}
+async function loadPetState() {
+  try {
+    const r = await apiCall({ action: 'getPetState', studentId: currentUser.id }, 0);
+    if (!takePetResponse(r)) petState = null; else await ensureModel();
+  } catch { petState = null; }
+}
+
+function renderShop() {
+  const card = $('shopCard');
+  if (!petState) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  $('ptBalance').textContent = Number(petState.points || 0).toLocaleString('th-TH');
+  $('shopTabs').innerHTML = SHOP_TABS.map(([k, n]) => `<button class="tab ${k === shopTab ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('');
+  const hatched = !!petState.hatched, pts = Number(petState.points || 0);
+  const owned = new Set(petState.inventory?.owned || []), eq = petState.equipped || {}, foods = petState.inventory?.foods || {};
+  let html = '';
+  if (shopTab === 'food') {
+    html = Object.entries(FOODS).map(([id, f]) => `
+      <div class="shop-item"><div class="em">${f.e}</div><p class="text-sm font-semibold mt-1">${f.n}</p>
+      <p class="text-xs" style="color:var(--muted)">⭐ ${f.p} แต้ม · มี ${foods[id] || 0} ชิ้น</p>
+      <p class="text-xs font-semibold" style="color:#b45309">ป้อนไข่ ลดเป้า −${f.b} บาท</p>
+      <div class="flex gap-1.5 mt-2 justify-center">
+        <button class="btn btn-ghost !py-1.5 !px-3 text-xs" data-act="buy" data-id="${id}" ${pts < f.p ? 'disabled' : ''}>ซื้อ</button>
+        <button class="btn btn-mint !py-1.5 !px-3 text-xs" data-act="feed" data-id="${id}" ${(foods[id] || 0) < 1 || (!hatched && (petState.boost || 0) >= BOOST_CAP) ? 'disabled' : ''}>${hatched ? 'ให้กิน' : 'ป้อนไข่'}</button>
+      </div></div>`).join('');
+  } else {
+    html = Object.entries(DECOR[shopTab]).map(([id, it]) => {
+      const has = it.p === 0 || owned.has(id), on = (eq[shopTab] || (shopTab === 'theme' ? 'night' : '')) === id;
+      const needPet = shopTab !== 'theme' && !hatched;
+      const btn = !has
+        ? `<button class="btn btn-brand !py-1.5 !px-3 text-xs" data-act="buy" data-id="${id}" ${pts < it.p ? 'disabled' : ''}>ซื้อ ⭐${it.p}</button>`
+        : on && shopTab !== 'theme' ? `<button class="btn btn-ghost !py-1.5 !px-3 text-xs" data-act="unequip" data-slot="${shopTab}">ถอดออก</button>`
+        : on ? `<span class="chip" style="background:#d9f7ec;color:#0b7a5b">ใช้อยู่</span>`
+        : `<button class="btn btn-mint !py-1.5 !px-3 text-xs" data-act="equip" data-slot="${shopTab}" data-id="${id}" ${needPet ? 'disabled' : ''}>ใช้งาน</button>`;
+      return `<div class="shop-item ${on ? 'eq' : ''}"><div class="em">${it.e}</div><p class="text-sm font-semibold mt-1">${it.n}</p><div class="mt-2">${btn}</div></div>`;
+    }).join('');
+  }
+  $('shopGrid').innerHTML = html;
+  $('shopNote').textContent = !hatched ? `ป้อนอาหารให้ไข่เพื่อลดเป้าหมายการฟัก (ลดได้รวมสูงสุด ${BOOST_CAP} บาท ตอนนี้ลดแล้ว ${petState.boost || 0} บาท) ส่วนของสวมใส่ใช้ได้หลังไข่ฟักแล้ว` : (petState.hasModel && shopTab !== 'food' && shopTab !== 'theme' ? 'สัตว์เลี้ยงของคุณใช้โมเดลพิเศษ ของสวมใส่จึงยังไม่แสดงบนตัวน้อง' : '');
+}
+
+function floatEmoji(e) {
+  const sp = document.createElement('span');
+  sp.textContent = e; sp.style.cssText = 'position:absolute;left:50%;bottom:34%;font-size:2.2rem;z-index:6;pointer-events:none;animation:floatUp 1.5s ease-out forwards';
+  $('floaters').appendChild(sp); setTimeout(() => sp.remove(), 1600);
+}
+
+async function shopAction(act, id, slot) {
+  if (shopBusy || !petState) return; shopBusy = true;
+  try {
+    const payload = act === 'buy' ? { action: 'buyItem', itemId: id }
+      : act === 'feed' ? { action: 'feedPet', foodId: id }
+      : { action: 'equipItem', slot: slot || '', itemId: act === 'unequip' ? '' : id };
+    const r = await apiCall(Object.assign({ studentId: currentUser.id, slot }, payload), 1);
+    if (!r.success) toast(r.message || 'ทำรายการไม่สำเร็จ', 'err');
+    else {
+      takePetResponse(r); await ensureModel();
+      if (act === 'feed') { Pet3D.cheer(); floatEmoji(FOODS[id]?.e || '💖'); }
+      else if (act === 'buy') toast('ซื้อแล้ว ' + (FOODS[id]?.n || Object.values(DECOR).map(g => g[id]).find(Boolean)?.n || ''), 'ok');
+      renderPet(); renderShop();
+      if (act === 'feed') {
+        $('petSpeech').textContent = petState.hatched ? 'งั่มงั่ม อร่อยที่สุดเลย ขอบคุณนะ'
+          : `ไข่ดูดซับพลังงานแล้ว! เป้าหมายลดเหลือ ${fmt(goalNow(), 0)} บาท`;
       }
     }
+  } catch (e) { toast('เชื่อมต่อไม่ได้: ' + e.message, 'err'); }
+  finally { shopBusy = false; }
+}
+let hatchBusy = false;
 
-    function renderStudentView() {
-      document.getElementById('viewStudent').classList.remove('hidden');
-      document.getElementById('stName').innerText = currentUser.name;
-      document.getElementById('stClass').innerText = "ชั้นเรียน: " + currentUser.classRoom;
-      document.getElementById('stBalance').innerText = Number(currentUser.balance).toLocaleString('th-TH', {minimumFractionDigits: 2});
-      
-      loadStudentData();
+function todayFlags(history) {
+  const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0');
+  const y = now.getFullYear(), pats = [`${dd}/${mm}/${y}`, `${dd}/${mm}/${y + 543}`];
+  let done = false, pend = false;
+  (history || []).forEach(tx => {
+    if (tx.type !== 'DEPOSIT' || !tx.date || !pats.some(p => String(tx.date).includes(p))) return;
+    if (tx.status === 'APPROVED') done = true; else if (tx.status === 'PENDING') pend = true;
+  });
+  return { done, pend };
+}
+
+function renderPet() {
+  if (!currentUser) return;
+  const b = Number(currentUser.balance) || 0, hatched = isHatched(), goal = goalNow();
+  const species = petState && PET_SPECIES[petState.species] ? petState.species : speciesOf(currentUser);
+  const d = eggDesign(currentUser.id), pet = PET_SPECIES[species], f = todayFlags(lastHistory);
+  const fed = !!petState && petState.fedDate === todayISO();
+  const mood = (f.done || fed) ? 'happy' : f.pend ? 'wait' : 'hungry';
+  const equip = (petState && petState.equipped) || {};
+  document.querySelector('.stage').dataset.theme = equip.theme || 'night';
+  const pct = Math.min(100, b / goal * 100);
+
+  if (petInited === true && !hatchBusy) Pet3D.sync({ id: currentUser.id, species, balance: b, hatched, mood, goal, equip, modelBuf: petState && petState.modelBuf, modelVer: petState && petState.modelVer });
+
+  const speech = $('petSpeech'), btn = $('btnHatch');
+  btn.classList.add('hidden');
+
+  if (!hatched) {
+    $('petTitle').textContent = d.name;
+    $('barLeft').textContent = 'ความอบอุ่นของไข่';
+    $('barLabel').textContent = `${fmt(b, 0)} / ${fmt(goal, 0)} บาท`;
+    $('barFill').style.width = Math.max(3, pct) + '%';
+    if (b >= goal) {
+      $('petBadge').textContent = 'พร้อมฟัก';
+      $('petSub').textContent = `ครบ ${fmt(goal, 0)} บาทแล้ว`;
+      speech.textContent = 'ไข่ร้อนจนสั่นแล้ว! แตะไข่หรือกดปุ่มเพื่อฟัก';
+      btn.classList.remove('hidden');
+    } else {
+      $('petBadge').textContent = 'ไข่';
+      $('petSub').textContent = `ออมอีก ${fmt(goal - b, 0)} บาท ไข่จะฟัก` + (goal < HATCH_GOAL ? ` (ลดจาก ${fmt(HATCH_GOAL, 0)} เพราะป้อนอาหาร)` : '');
+      speech.textContent = pct < 25 ? 'ไข่ยังเล็กอยู่เลย ฝากเงินเพื่ออุ่นไข่นะ'
+        : pct < 50 ? 'ไข่เริ่มอุ่นแล้ว ได้ยินเสียงเบา ๆ ข้างใน'
+        : pct < 75 ? 'ไข่ใหญ่ขึ้นแล้ว และเริ่มขยับด้วยนะ'
+        : 'เริ่มมีรอยร้าวแล้ว! อีกนิดเดียวเท่านั้น';
     }
+  } else {
+    $('petTitle').textContent = pet.name;
+    $('petBadge').textContent = b >= CROWN_AT ? 'มหาเศรษฐี' : 'สัตว์เลี้ยง';
+    $('petSub').textContent = b >= CROWN_AT ? 'สวมมงกุฎแล้ว' : `ออมถึง ${fmt(CROWN_AT, 0)} บาท จะได้มงกุฎ`;
+    $('barLeft').textContent = 'เส้นทางสู่มงกุฎ';
+    const cp = Math.min(100, b / CROWN_AT * 100);
+    $('barLabel').textContent = `${fmt(b, 0)} / ${fmt(CROWN_AT, 0)} บาท`;
+    $('barFill').style.width = Math.max(3, cp) + '%';
+    speech.textContent = mood === 'happy' ? 'งั่มงั่ม อิ่มมาก ขอบคุณที่ออมวันนี้นะ'
+      : mood === 'wait' ? 'ได้กลิ่นเหรียญแล้ว รอคุณครูนับแป๊บนะ'
+      : 'วันนี้ยังหิวอยู่เลย ฝากเงินมาเลี้ยงหน่อยนะ';
+  }
+}
 
-    // ฟังก์ชันคำนวณสถานะปฏิกิริยาสัตว์เลี้ยง 3D
-    function updatePetGameState(petType, balance, history) {
-      const b = Number(balance) || 0;
-      const pet = PET_SPECIES[petType] || PET_SPECIES['pig'];
-      
-      const today = new Date();
-      const dd = String(today.getDate()).padStart(2, '0');
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const yyyy = today.getFullYear();
-      const todayPattern = `${dd}/${mm}/${yyyy}`;
-
-      let depositedToday = false;
-      let pendingToday = false;
-
-      if (history && history.length > 0) {
-        history.forEach(tx => {
-          if (tx.date && tx.date.includes(todayPattern) && tx.type === 'DEPOSIT') {
-            if (tx.status === 'APPROVED') depositedToday = true;
-            if (tx.status === 'PENDING') pendingToday = true;
-          }
-        });
-      }
-
-      let stageIdx = 0;
-      let percent = 0;
-      let barText = "";
-
-      if (b <= 100) {
-        stageIdx = 0;
-        percent = Math.max(10, (b / 100) * 100);
-        barText = `${b} / 100 บาท (ร่างถัดไป 101 บาท)`;
-      } else if (b <= 500) {
-        stageIdx = 1;
-        percent = Math.min(100, ((b - 100) / 400) * 100);
-        barText = `${b} / 500 บาท (ร่างถัดไป 501 บาท)`;
-      } else if (b <= 1000) {
-        stageIdx = 2;
-        percent = Math.min(100, ((b - 500) / 500) * 100);
-        barText = `${b} / 1,000 บาท (ร่างถัดไป 1,001 บาท)`;
-      } else {
-        stageIdx = 3;
-        percent = 100;
-        barText = `${b.toLocaleString()} บาท (มหาเศรษฐีร่างสมบูรณ์! 🎉)`;
-      }
-
-      const currentStage = pet.stages[stageIdx];
-      const avatarEl = document.getElementById('petMainAvatar');
-      const speechEl = document.getElementById('petSpeechHead');
-      const statusEl = document.getElementById('petDietStatus');
-      const moodIcon = document.getElementById('petMoodIcon');
-
-      avatarEl.innerText = currentStage.icon;
-      document.getElementById('petStageTitle').innerText = `${pet.name} (${currentStage.title})`;
-      document.getElementById('petBadgeTag').innerText = currentStage.badge;
-      document.getElementById('petBarLabel').innerText = barText;
-      document.getElementById('petBarFill').style.width = `${percent}%`;
-
-      avatarEl.className = "text-8xl sm:text-9xl filter drop-shadow-2xl transition-all duration-300 ";
-
-      if (depositedToday) {
-        avatarEl.classList.add('pet-happy-jump');
-        moodIcon.innerText = "💖";
-        statusEl.innerText = "อิ่มแปล้: วันนี้ได้กินเหรียญแล้ว!";
-        statusEl.className = "text-[11px] font-bold text-emerald-600";
-        speechEl.innerText = "งั่มๆๆ อิ่มอร่อยมาก! ขอบคุณที่ตั้งใจออมเงินในวันนี้นะคร้าบ 🥰✨";
-      } else if (pendingToday) {
-        avatarEl.classList.add('pet-idle');
-        moodIcon.innerText = "✨";
-        statusEl.innerText = "รอกินเหรียญ: รอคุณครูตรวจนับเงิน";
-        statusEl.className = "text-[11px] font-bold text-amber-600";
-        speechEl.innerText = "ได้กลิ่นเหรียญมาแล้ว! รอคุณครูตรวจนับแป๊บเดียวนะ จะได้กินแล้ว 😋";
-      } else {
-        avatarEl.classList.add('pet-hungry-mood');
-        moodIcon.innerText = "🍽️";
-        statusEl.innerText = "ท้องว่าง: วันนี้ยังไม่ได้กินเหรียญ";
-        statusEl.className = "text-[11px] font-bold text-rose-500";
-        speechEl.innerText = "วันนี้กระปุกยังว่าง... หิวจังเลย รอเงินฝากมาเลี้ยงดูอยู่น้า 🥺";
-      }
+async function loadStudentData() {
+  try {
+    const res = await apiCall({ action: 'getStudentDashboard', studentId: currentUser.id });
+    if (!res.success) return;
+    if (res.student) {
+      currentUser = res.student; store.set('sb', { role: 'STUDENT', student: currentUser });
+      $('stBalance').textContent = fmt(currentUser.balance);
     }
+    lastHistory = res.history || [];
+    await loadPetState();
+    renderPet(); renderShop();
+    const tb = $('studentTxList');
+    if (!lastHistory.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:1.2rem">ยังไม่มีรายการ เริ่มฝากครั้งแรกได้เลย</td></tr>'; return; }
+    tb.innerHTML = lastHistory.map(tx => {
+      const dep = tx.type === 'DEPOSIT', ok = tx.status === 'APPROVED';
+      const bal = ok && tx.balanceAfter !== null && tx.balanceAfter !== undefined ? fmt(tx.balanceAfter) : '-';
+      return `<tr>
+        <td style="color:var(--muted);font-size:.75rem">${esc(tx.date)}</td>
+        <td><span class="chip" style="background:${dep ? '#d9f7ec' : '#ffe1e8'};color:${dep ? '#0b7a5b' : '#b3203f'}">${dep ? 'ฝาก' : 'ถอน'}</span></td>
+        <td style="text-align:right;font-weight:600;color:${dep ? '#0b7a5b' : '#b3203f'}">${dep ? '+' : '-'}${Number(tx.amount).toLocaleString('th-TH')}</td>
+        <td style="text-align:right;font-weight:700">${bal}</td>
+        <td style="text-align:center"><span class="chip" style="background:${ok ? '#eeecf8' : '#fff1cc'};color:${ok ? '#5b5880' : '#a56a00'}">${ok ? 'สำเร็จ' : 'รอยืนยัน'}</span></td>
+      </tr>`;
+    }).join('');
+  } catch (e) { console.error(e); toast('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง', 'err'); }
+}
 
-    // แตะตัวน้องแล้วสะดุ้งตอบสนอง
-    function petInteractClick() {
-      const avatarEl = document.getElementById('petMainAvatar');
-      const speechEl = document.getElementById('petSpeechHead');
-      
-      avatarEl.style.transform = "scale(1.25) translateY(-20px)";
-      setTimeout(() => {
-        avatarEl.style.transform = "";
-      }, 250);
+async function handleDepositRequest() {
+  const v = Number($('depositAmount').value), btn = $('btnDeposit');
+  if (!v || v <= 0) return toast('กรุณาระบุจำนวนเงินให้ถูกต้อง', 'err');
+  setBusy(btn, true, 'กำลังส่ง');
+  try {
+    const res = await apiCall({ action: 'requestDeposit', studentId: currentUser.id, studentName: currentUser.name, amount: v });
+    toast(res.message || 'ส่งยอดแล้ว', res.success === false ? 'err' : 'ok');
+    $('depositAmount').value = '';
+    loadStudentData();
+  } catch (e) { toast('ส่งไม่สำเร็จ: ' + e.message, 'err'); }
+  finally { setBusy(btn, false); }
+}
 
-      const funQuotes = [
-        "จี้เอวเค้าทำไมเนี่ยยย ย้ากกก 😆",
-        "แตะตัวเค้าแบบนี้ อยากชวนไปหยอดกระปุกใช่ไหมล่า! 🪙",
-        "รักเจ้าของที่สุดเลย ขยันออมเงินด้วยกันน้า 💕",
-        "ดุ๊กดิ๊กๆ พุงกลมเพราะเหรียญที่เธอหยอดเลยนะ! ✨"
-      ];
-      speechEl.innerText = funQuotes[Math.floor(Math.random() * funQuotes.length)];
-    }
+/* ---------- ฟักไข่ ---------- */
+function doHatch() { if (!isHatched() && Number(currentUser.balance) >= goalNow() && petInited === true) Pet3D.startHatch(); }
 
-    async function loadStudentData() {
-      try {
-        const res = await apiCall({ action: 'getStudentDashboard', studentId: currentUser.id });
-        if (res.success) {
-          if (res.student) {
-            currentUser = res.student;
-            document.getElementById('stBalance').innerText = Number(currentUser.balance).toLocaleString('th-TH', {minimumFractionDigits: 2});
-          }
-          
-          updatePetGameState(currentUser.petType, currentUser.balance, res.history);
+/* ---------- Admin ---------- */
+function startAdmin() { showApp('ADMIN'); loadAdminData(); }
 
-          const tbody = document.getElementById('studentTxList');
-          tbody.innerHTML = '';
-          if (!res.history || res.history.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">ยังไม่มีประวัติการทำรายการ</td></tr>';
-            return;
-          }
-          res.history.forEach(tx => {
-            const isDeposit = tx.type === 'DEPOSIT';
-            const isApproved = tx.status === 'APPROVED';
-            
-            // แสดงยอดคงเหลือสะสม ณ วินาทีนั้น (Running Balance)
-            const balanceDisplay = (isApproved && tx.balanceAfter !== null)
-              ? Number(tx.balanceAfter).toLocaleString('th-TH', {minimumFractionDigits: 2})
-              : '-';
+async function loadAdminData() {
+  try {
+    const res = await apiCall({ action: 'getAdminDashboard' });
+    if (!res.success) return;
+    const pend = res.pendingTx || [];
+    $('pendingTxList').innerHTML = pend.length ? pend.map(tx => `<tr>
+        <td style="color:var(--muted);font-size:.75rem">${esc(tx.date)}</td>
+        <td style="font-weight:500">${esc(tx.studentName)} <span style="color:var(--muted)">(${esc(tx.studentId)})</span></td>
+        <td style="text-align:right;font-weight:700;color:#0b7a5b">${Number(tx.amount).toLocaleString('th-TH')} บาท</td>
+        <td style="text-align:center"><button class="btn btn-mint !py-1.5 !px-3 text-xs" data-approve="${esc(tx.txId)}">รับเงินแล้ว</button></td>
+      </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:1.2rem">ไม่มีรายการรอยืนยัน</td></tr>';
 
-            tbody.innerHTML += `
-              <tr>
-                <td class="py-2.5 px-3 text-xs text-slate-500">${tx.date}</td>
-                <td class="py-2.5 px-3">
-                  <span class="px-2 py-0.5 text-xs rounded-md font-medium ${isDeposit ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-                    ${isDeposit ? 'ฝาก' : 'ถอน'}
-                  </span>
-                </td>
-                <td class="py-2.5 px-3 text-right font-medium ${isDeposit ? 'text-emerald-600' : 'text-rose-600'}">
-                  ${isDeposit ? '+' : '-'}${Number(tx.amount).toLocaleString()}
-                </td>
-                <td class="py-2.5 px-3 text-right font-bold text-slate-700">
-                  ${balanceDisplay}
-                </td>
-                <td class="py-2.5 px-3 text-center">
-                  <span class="text-xs px-2.5 py-0.5 rounded-full ${isApproved ? 'bg-slate-100 text-slate-600' : 'bg-amber-100 text-amber-700 font-medium'}">
-                    ${isApproved ? 'สำเร็จ' : 'รอยืนยันเงิน'}
-                  </span>
-                </td>
-              </tr>
-            `;
-          });
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    adminStudents = res.students || [];
+    $('sumCount').textContent = adminStudents.length;
+    $('sumMoney').textContent = fmt(adminStudents.reduce((s, x) => s + Number(x.balance || 0), 0), 0);
+    $('sumPending').textContent = pend.length;
+    $('withdrawStudentSelect').innerHTML = '<option value="">เลือกนักเรียน</option>' +
+      adminStudents.map(st => `<option value="${esc(st.id)}">${esc(st.name)} (${esc(st.classRoom)}) · ${fmt(st.balance, 0)} บาท</option>`).join('');
+    renderAdminStudents();
+    loadAdminPets();
+  } catch (err) { toast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'err'); }
+}
 
-    async function handleDepositRequest() {
-      const amount = document.getElementById('depositAmount').value;
-      const btn = document.getElementById('btnDeposit');
-      if (!amount || Number(amount) <= 0) return alert('กรุณาระบุจำนวนเงินที่ถูกต้อง');
+let adminPets = {}, pmId = null;
+function petLabel(id) {
+  const p = adminPets[id];
+  if (!p) return '<span style="color:var(--muted)">อัตโนมัติ</span>';
+  const sp = p.species ? PET_SPECIES[p.species]?.name : 'สุ่มอัตโนมัติ';
+  return `${esc(sp)} <span class="chip" style="background:${p.hatched ? '#d9f7ec' : '#eeecf8'};color:${p.hatched ? '#0b7a5b' : '#5b5880'}">${p.hatched ? 'ฟักแล้ว' : 'ไข่'}</span>${p.hasModel ? ' <span class="chip" style="background:#ffe9c7;color:#8a5a00">โมเดลพิเศษ</span>' : ''}`;
+}
+async function loadAdminPets() {
+  try { const r = await adminCall({ action: 'adminGetPets' }, 0); if (r.success) { adminPets = r.pets || {}; renderAdminStudents(); } } catch {}
+}
+function openPetModal(id) {
+  const st = adminStudents.find(x => String(x.id) === String(id)); if (!st) return;
+  pmId = st.id; const p = adminPets[st.id] || {};
+  $('pmName').textContent = `${st.name} (${st.classRoom})`;
+  $('pmInfo').textContent = `ไข่: ${eggDesign(st.id).name} · ${p.hatched ? 'ฟักแล้ว' : 'ยังไม่ฟัก'}`;
+  $('pmSpecies').innerHTML = '<option value="">สุ่มอัตโนมัติ</option>' + Object.entries(PET_SPECIES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+  $('pmSpecies').value = p.species || ''; $('pmFile').value = '';
+  $('petModal').style.display = 'flex';
+}
+async function pmRun(btn, payload, okMsg) {
+  setBusy(btn, true, '...');
+  try {
+    const r = await adminCall(Object.assign({ studentId: pmId }, payload), 1);
+    toast(r.success ? okMsg : (r.message || 'ทำรายการไม่สำเร็จ'), r.success ? 'ok' : 'err');
+    if (r.success) { await loadAdminPets(); const p = adminPets[pmId] || {}; $('pmInfo').textContent = `${p.hatched ? 'ฟักแล้ว' : 'ยังไม่ฟัก'}${p.hasModel ? ' · มีโมเดลพิเศษ' : ''}`; }
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setBusy(btn, false); }
+}
 
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> กำลังส่ง...';
+function renderAdminStudents() {
+  const q = $('searchStudent').value.trim().toLowerCase();
+  const list = !q ? adminStudents : adminStudents.filter(s => `${s.id} ${s.name} ${s.classRoom}`.toLowerCase().includes(q));
+  $('adminStudentList').innerHTML = list.length ? list.map(st => {
+    const b = Number(st.balance) || 0, goalA = HATCH_GOAL - ((adminPets[st.id] || {}).boost || 0), p = Math.min(100, b / goalA * 100), d = eggDesign(st.id);
+    return `<tr>
+      <td style="color:var(--muted);font-size:.75rem">${esc(st.id)}</td>
+      <td style="font-weight:500">${esc(st.name)}</td>
+      <td style="color:var(--muted);font-size:.78rem">${esc(st.classRoom)}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><span title="${esc(d.name)}" style="width:14px;height:18px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:linear-gradient(${d.c[0]},${d.c[1]});border:1.5px solid ${d.c[2]}"></span>
+        <div style="flex:1;height:8px;border-radius:99px;background:#ece9fb;overflow:hidden"><i style="display:block;height:100%;width:${p}%;background:${b >= goalA ? 'var(--mint)' : 'var(--brand)'}"></i></div>
+        <span style="font-size:.7rem;color:var(--muted);width:34px;text-align:right">${Math.floor(p)}%</span></div></td>
+      <td style="font-size:.75rem">${petLabel(st.id)}</td>
+      <td style="text-align:right;font-weight:700;color:var(--brand)">${fmt(b)}</td>
+      <td><button class="btn btn-ghost !py-1 !px-3 text-xs" data-pet="${esc(st.id)}">จัดการ</button></td></tr>`;
+  }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:1.2rem">ไม่พบนักเรียน</td></tr>';
+}
 
-      try {
-        const res = await apiCall({
-          action: 'requestDeposit',
-          studentId: currentUser.id,
-          studentName: currentUser.name,
-          amount: amount
-        });
-        alert(res.message);
-        document.getElementById('depositAmount').value = '';
-        loadStudentData();
-      } catch (err) {
-        alert('เกิดข้อผิดพลาด: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>ส่งยอดฝากเงิน</span>';
-      }
-    }
+async function handleApprove(txId, btn) {
+  if (!confirm('ยืนยันว่าได้รับเงินสดจากนักเรียนถูกต้องแล้ว?')) return;
+  setBusy(btn, true, '...');
+  try { const res = await apiCall({ action: 'approveDeposit', txId }); toast(res.message || 'ยืนยันแล้ว', res.success === false ? 'err' : 'ok'); loadAdminData(); }
+  catch (e) { toast(e.message, 'err'); setBusy(btn, false); }
+}
 
-    async function loadAdminData() {
-      try {
-        const res = await apiCall({ action: 'getAdminDashboard' });
-        if (!res.success) return;
+async function handleWithdraw() {
+  const studentId = $('withdrawStudentSelect').value, amount = Number($('withdrawAmount').value), btn = $('btnWithdraw');
+  if (!studentId) return toast('กรุณาเลือกนักเรียน', 'err');
+  if (!amount || amount <= 0) return toast('กรุณาระบุจำนวนเงินให้ถูกต้อง', 'err');
+  if (!confirm(`ยืนยันการถอนเงิน ${amount.toLocaleString('th-TH')} บาท?`)) return;
+  setBusy(btn, true);
+  try {
+    const res = await apiCall({ action: 'adminWithdraw', studentId, amount });
+    toast(res.message || 'ทำรายการแล้ว', res.success ? 'ok' : 'err');
+    if (res.success) { $('withdrawAmount').value = ''; loadAdminData(); }
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setBusy(btn, false); }
+}
 
-        const txTbody = document.getElementById('pendingTxList');
-        txTbody.innerHTML = '';
-        if (!res.pendingTx || res.pendingTx.length === 0) {
-          txTbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400">ไม่มีรายการค้างตรวจสอบ</td></tr>';
-        } else {
-          res.pendingTx.forEach(tx => {
-            txTbody.innerHTML += `
-              <tr>
-                <td class="py-2.5 px-3 text-xs text-slate-500">${tx.date}</td>
-                <td class="py-2.5 px-3 font-medium">${tx.studentName} (${tx.studentId})</td>
-                <td class="py-2.5 px-3 text-right text-emerald-600 font-bold">${Number(tx.amount).toLocaleString()} บาท</td>
-                <td class="py-2.5 px-3 text-center">
-                  <button onclick="handleApprove('${tx.txId}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-xl shadow-sm transition">
-                    รับเงินแล้ว
-                  </button>
-                </td>
-              </tr>
-            `;
-          });
-        }
+/* =====================================================================
+   เชื่อมปุ่ม / เหตุการณ์
+   ===================================================================== */
+$('tabStudent').onclick = () => switchLoginRole('STUDENT');
+$('tabAdmin').onclick = () => switchLoginRole('ADMIN');
+$('loginForm').addEventListener('submit', handleLogin);
+$('logoutBtn').onclick = logout;
+$('btnDeposit').onclick = handleDepositRequest;
+$('btnRefresh').onclick = loadAdminData;
+$('btnWithdraw').onclick = handleWithdraw;
+$('btnHatch').onclick = doHatch;
+$('depositAmount').addEventListener('keydown', e => { if (e.key === 'Enter') handleDepositRequest(); });
+$('pendingTxList').addEventListener('click', e => { const b = e.target.closest('[data-approve]'); if (b) handleApprove(b.dataset.approve, b); });
+let st; $('searchStudent').addEventListener('input', () => { clearTimeout(st); st = setTimeout(renderAdminStudents, 150); });
 
-        const stTbody = document.getElementById('adminStudentList');
-        const select = document.getElementById('withdrawStudentSelect');
-        stTbody.innerHTML = '';
-        select.innerHTML = '<option value="">-- เลือกนักเรียน --</option>';
+/* ร้านค้า + หน้าต่างจัดการสัตว์เลี้ยง */
+$('shopTabs').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { shopTab = t.dataset.tab; renderShop(); } });
+$('shopGrid').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) shopAction(b.dataset.act, b.dataset.id, b.dataset.slot); });
+$('adminStudentList').addEventListener('click', e => { const b = e.target.closest('[data-pet]'); if (b) openPetModal(b.dataset.pet); });
+$('pmClose').onclick = () => { $('petModal').style.display = 'none'; };
+$('petModal').addEventListener('click', e => { if (e.target === $('petModal')) $('petModal').style.display = 'none'; });
+$('pmSaveSpecies').onclick = e => pmRun(e.currentTarget, { action: 'adminSetPet', species: $('pmSpecies').value }, 'บันทึกสัตว์เลี้ยงแล้ว');
+$('pmClearModel').onclick = e => pmRun(e.currentTarget, { action: 'adminClearModel' }, 'ลบโมเดลแล้ว');
+$('pmReset').onclick = e => { if (confirm('รีเซ็ตสัตว์เลี้ยงของนักเรียนคนนี้ให้กลับเป็นไข่ใช่หรือไม่?')) pmRun(e.currentTarget, { action: 'adminResetPet' }, 'รีเซ็ตแล้ว สัตว์เลี้ยงกลับเป็นไข่'); };
+$('pmUpload').onclick = e => {
+  const f = $('pmFile').files[0], btn = e.currentTarget;
+  if (!f) return toast('เลือกไฟล์ .glb ก่อน', 'err');
+  if (!/\.glb$/i.test(f.name)) return toast('รองรับเฉพาะไฟล์ .glb', 'err');
+  if (f.size > 4 * 1024 * 1024) return toast('ไฟล์ใหญ่เกิน 4 MB ลองลดขนาดโมเดลก่อน', 'err');
+  const rd = new FileReader();
+  rd.onload = () => pmRun(btn, { action: 'adminUploadModel', fileName: f.name, data: String(rd.result).split(',')[1] }, 'อัปโหลดโมเดลแล้ว');
+  rd.readAsDataURL(f);
+};
 
-        res.students.forEach(st => {
-          const pet = PET_SPECIES[st.petType] || PET_SPECIES['pig'];
-          stTbody.innerHTML += `
-            <tr>
-              <td class="py-2.5 px-3 text-slate-500 text-xs">${st.id}</td>
-              <td class="py-2.5 px-3 font-medium">${st.name}</td>
-              <td class="py-2.5 px-3 text-xs text-slate-500">${st.classRoom}</td>
-              <td class="py-2.5 px-3 text-center text-xs">
-                <span class="bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-md font-medium border border-indigo-100">
-                  ${pet.name}
-                </span>
-              </td>
-              <td class="py-2.5 px-3 text-right font-bold text-indigo-600">${Number(st.balance).toLocaleString('th-TH', {minimumFractionDigits: 2})}</td>
-            </tr>
-          `;
-          select.innerHTML += `<option value="${st.id}">${st.name} (${st.classRoom}) - คงเหลือ: ${st.balance} บาท</option>`;
-        });
-      } catch (err) {
-        alert('โหลดข้อมูลแอดมินล้มเหลว: ' + err.message);
-      }
-    }
+/* callback จากเอนจิน 3D → UI */
+const POKE_LINES = {
+  egg: ['ไข่สั่นเบา ๆ ตอบกลับ…', 'อุ่น ๆ จัง ข้างในมีอะไรสักอย่างขยับด้วย', 'ฝากเงินเพิ่มอีกนิด ไข่จะโตขึ้นอีก'],
+  pet: ['จี้เอวทำไมเนี่ย ฮ่า ๆ', 'แตะแบบนี้ อยากชวนไปหยอดกระปุกใช่ไหม', 'รักเจ้าของที่สุดเลย ออมไปด้วยกันนะ', 'พุงกลมเพราะเหรียญที่เธอฝากเลยนะ']
+};
+Pet3D.setCallbacks({
+  onPoke(state) { const a = POKE_LINES[state === 'egg' ? 'egg' : 'pet']; $('petSpeech').textContent = a[Math.floor(Math.random() * a.length)]; },
+  onHatchStart() {
+    hatchBusy = true; lstore.set(hatchedKey(), '1');
+    if (petState) { petState.hatched = true; apiCall({ action: 'setHatched', studentId: currentUser.id }, 1).catch(() => {}); }
+    $('btnHatch').classList.add('hidden');
+    $('petSpeech').textContent = 'ไข่กำลังสั่น… มีบางอย่างกำลังจะออกมา!';
+  },
+  onHatchEnd(kind) {
+    if (kind === 'flash') {
+      const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+      $('petSpeech').textContent = 'สวัสดี! ฉันฟักออกมาแล้ว ขอบคุณที่ดูแลนะ';
+    } else { hatchBusy = false; renderPet(); renderShop(); }
+  }
+});
 
-    async function handleApprove(txId) {
-      if (!confirm('ยืนยันว่าได้รับเงินสดจากนักเรียนถูกต้องแล้ว?')) return;
-      try {
-        const res = await apiCall({ action: 'approveDeposit', txId: txId });
-        alert(res.message);
-        loadAdminData();
-      } catch (e) {
-        alert(e.message);
-      }
-    }
+/* โหลดหน้าเว็บ: กู้ session เดิม (ไม่ต้องล็อกอินซ้ำเมื่อรีเฟรช) */
+(function boot() {
+  const s = store.get('sb');
+  if (!s) return;
+  if (s.role === 'STUDENT' && s.student) { currentUser = s.student; startStudent(); }
+  else if (s.role === 'ADMIN') startAdmin();
+})();
+</script>
 
-    async function handleWithdraw() {
-      const studentId = document.getElementById('withdrawStudentSelect').value;
-      const amount = document.getElementById('withdrawAmount').value;
-      const btn = document.getElementById('btnWithdraw');
-
-      if (!studentId) return alert('กรุณาเลือกนักเรียน');
-      if (!amount || Number(amount) <= 0) return alert('กรุณาระบุจำนวนเงินที่ถูกต้อง');
-      if (!confirm(`ยืนยันการถอนเงินจำนวน ${amount} บาท ให้นักเรียนใช่หรือไม่?`)) return;
-
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> กำลังทำรายการ...';
-
-      try {
-        const res = await apiCall({ action: 'adminWithdraw', studentId: studentId, amount: amount });
-        alert(res.message);
-        if (res.success) {
-          document.getElementById('withdrawAmount').value = '';
-          loadAdminData();
-        }
-      } catch (e) {
-        alert(e.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>ยืนยันการถอนเงิน</span>';
-      }
-    }
-
-    function logout() {
-      location.reload();
-    }
-  </script>
 </body>
 </html>
